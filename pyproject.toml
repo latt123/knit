@@ -1,13 +1,20 @@
 [project]
 name = "knit"
 version = "0.1.0"
-description = "Add your description here"
+authors = [
+  { name="lucy Attwood", email="lucy.attwood@ens-lyon.fr" },
+]
+description = "A normalised independence test using kernels."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.4.1",
     "scipy>=1.17.0",
 ]
+
+license = "GPL-3.0-or-later"
+license-files = ["COPYING"]
+
 
 
 

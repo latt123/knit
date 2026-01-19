@@ -6,7 +6,7 @@ from scipy.sparse.linalg import eigs
 def compute_test_statistic_from_gram_matrices(
         K_VV:np.array, K_WV:np.array,
         L_WW:np.array, K_testV:np.array, L_testW:np.array, 
-        L_VV : np.array | None, projection_X:str, 
+        L_VV, projection_X:str, 
         truncation_X:int, truncation_e:int
         ) -> float:
     """
@@ -19,7 +19,7 @@ def compute_test_statistic_from_gram_matrices(
         - K_testV (np.array) : Gram matrix between X test set and X train set V
         - L_testW (np.array) : Gram matrix between Y test set and Y train set W
         - projection_X (str) : Projection method for X. Options: 'pcr', 'pls'
-        - L_VV (np.array | None) : Gram matrix between Y train set V and Y train set V, to be used in projection_X = 'pls'
+        - L_VV : Gram matrix between Y train set V and Y train set V, to be used in projection_X = 'pls', otherwise None
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic
         - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic
 
@@ -74,7 +74,7 @@ def centre_rows_and_columns(A:np.array) -> np.array:
 
 
 def compute_A_V(
-        K_VV:np.array, L_VV:np.array | None,
+        K_VV:np.array, L_VV,
         projection_X:str, truncation_X:int,
         ) -> np.array:    
     """
@@ -82,7 +82,7 @@ def compute_A_V(
 
     Args:
         - K_VV (np.array) : Gram matrix between X train set V and X train set V
-        - L_VV (np.array | None) : Gram matrix between Y train set V and Y train set V, to be used in projection_X = 'pls'
+        - L_VV:Gram matrix between Y train set V and Y train set V, to be used in projection_X = 'pls', Otherwise None
         - projection_X (str) : Projection method for X. Either 'pcr', 'pls'
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic. Will be the number of columns of A^V.
 

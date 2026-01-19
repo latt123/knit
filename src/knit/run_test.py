@@ -8,7 +8,7 @@ from compute_statistic import compute_test_statistic_from_gram_matrices
 # Main function to run test
 def run_test(
         X, Y, 
-        kernel_X : function | str = 'gaussian', kernel_Y : function | str = 'gaussian', 
+        kernel_X : str = 'gaussian', kernel_Y : str = 'gaussian', 
         quantiles_bandwidth_X : list = [0.5], quantiles_bandwidth_Y : list = [0.5], 
         projection_X : str = 'pcr', output_projections : bool = False, 
         truncation_X : int  = 4, truncation_e : int = 4,
@@ -20,8 +20,8 @@ def run_test(
     Args:
         - X (np.array) : Input data for X, regressor variable (locations of spots/cells in SVG detection)
         - Y (np.array) : Input data for Y, response variable (transcript counts in SVG detection)
-        - kernel_X (function | str) : Kernel function for X, either a function or a string indicating 
-        - kernel_Y (function | str) : Kernel function for Y, either a function or a string
+        - kernel_X (str) : Kernel function for X, string equal to 'gaussian', 'distance' or 'laplace'. If string doesn't match use 'distance'.
+        - kernel_Y (str) : Kernel function for Y, string equal to 'gaussian', 'distance' or 'laplace'. If string doesn't match use 'distance'.
         - quantiles_bandwidth_X (list) : List of quantile of the distance matrix for X to use as bandwidth for kernel X
         - quantiles_bandwidth_Y (list) : List of quantile of the distance matrix for Y to use as bandwidth for kernel Y
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
@@ -38,6 +38,8 @@ def run_test(
         - max_test_stat (np.array) : maximum test statistic over quantiles of bandwidth_X and bandwidth_Y (for determining rank of gene in SVG detection when pval is 0)
         - pval_array (np.array) : Array of p values for each quantile of bandwidth_X and bandwidth_Y
         If output_projections is True:
+            - X_test : X test set used to compute test statistic, each row of A/B coresponds to an observation/row of X test
+            - Y_test : Y test set used to compute test statistic, each row of A/B coresponds to an observation/row of Y test
             - A_ouput (np.array) : Projection of embedding of X test set onto principal directions. Each column is projection in one direction.
             - B_output (np.array) : Projection of embedding of Y test set onto principal directions. Each column is projection in one direction.   
         
@@ -92,7 +94,7 @@ def run_test(
     max_test_stat = np.max(test_stat_array)
         
     if output_projections:
-        return pval_agg, max_test_stat, pval_array, A_output, B_output
+        return pval_agg, max_test_stat, pval_array, X_test, Y_test, A_output, B_output
     else:
         return pval_agg, max_test_stat, pval_array
 
@@ -181,9 +183,9 @@ def compute_distance_matrices_from_train_test_sets(
 
 def compute_gram_matrices_from_distance_matrices(
         D_X_VV:np.array, D_X_WV:np.array, D_X_testV:np.array, 
-        D_Y_VV : np.array | None, D_Y_WW:np.array, D_Y_testW:np.array, 
+        D_Y_VV, D_Y_WW:np.array, D_Y_testW:np.array, 
         projection_X:str, 
-        kernel_X : function | str, kernel_Y : function | str, 
+        kernel_X:str, kernel_Y:str, 
         bandwidth_X:float, bandwidth_Y:float
         ): 
     """
@@ -193,12 +195,12 @@ def compute_gram_matrices_from_distance_matrices(
         - D_X_VV (np.array) : Distance matrix between X train set V and X train set V
         - D_X_WV (np.array) : Distance matrix between X train set W and X train set V
         - D_X_testV (np.array) : Distance matrix between X test set and X train set V
-        - D_Y_VV (np.array | None) : Distance matrix between Y train V and Y train V (only if projection_X == 'pls')
+        - D_Y_VV : Distance matrix between Y train V and Y train V (only if projection_X == 'pls'), None otherwise
         - D_Y_WW (np.array) : Distance matrix between Y train set W and Y train set W
         - D_Y_testW (np.array) : Distance matrix between Y test set and Y train set W
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
-        - kernel_X (function | str) : Kernel function for X
-        - kernel_Y (function | str) : Kernel function for Y
+        - kernel_X (str) : Kernel function for X
+        - kernel_Y (str) : Kernel function for Y
         - bandwidth_X (float) : Bandwidth for X
         - bandwidth_Y (float) : Bandwidth for Y
     
@@ -206,7 +208,7 @@ def compute_gram_matrices_from_distance_matrices(
         - K_VV (np.array) : Gram matrix between X train set V and X train set V using kernel X and bandwidth X
         - K_WV (np.array) : Gram matrix between X train set W and X train set V
         - K_testV (np.array) : Gram matrix between X test set and X train set V
-        - L_VV (np.array | None) : Gram matrix between Y train V and Y train V (only if projection_X == 'pls')
+        - L_VV : Gram matrix between Y train V and Y train V (only if projection_X == 'pls'), None otherwise
         - L_WW (np.array) : Gram matrix between Y train set W and Y train set W
         - L_testW (np.array) : Gram matrix between Y test set and Y train set W
 
@@ -281,14 +283,14 @@ def compute_distance_matrix(
     return distance_matrix
 
 def compute_gram_matrix_from_distance_matrix(
-        distance_matrix:np.array, kernel:function | str, bandwidth:float
+        distance_matrix:np.array, kernel:str, bandwidth:float
         ) -> np.array:
     """ 
-    Compute gram_matrixmatrix from a distance matrix with respect to given kernel and bandwidth.
+    Compute gram_matrixmatrix from a distance matrix with respect to given kernel and bandwidth. If string doesn't match 'gaussian', 'distance', 'laplace' then return for distance.
 
     Args:
         - distance_matrix (np.array) : Distance matrix
-        - kernel (function | str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace' otherwise compute for given function
+        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace'
         - bandwidth (float) : Bandwidth of kernel function
 
     Returns:    
@@ -299,14 +301,12 @@ def compute_gram_matrix_from_distance_matrix(
     if kernel == 'gaussian':
         gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))   
 
-    if kernel == 'distance':
-        gram_matrix = distance_matrix/bandwidth
 
     if kernel == 'laplace':
         gram_matrix = np.exp(-np.sqrt(distance_matrix)/bandwidth)
 
-    if callable(kernel):
-        gram_matrix = kernel(distance_matrix/bandwidth)
+    if kernel == 'distance':
+        gram_matrix = distance_matrix/bandwidth
 
     return gram_matrix
 
