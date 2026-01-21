@@ -3,7 +3,6 @@ from scipy.stats import chi2
 
 
 # Test functions used to seperate steps of test
-
 from knit.run_test import split_train_test_sets
 def test_split_train_test_sets():
     # Set X and Y as arrays of ones and apply function
@@ -65,7 +64,6 @@ def test_compute_gram_matrices_from_distance_matrices():
 
 
 from knit.run_test import compute_and_aggregate_pvalue_for_test_stat
-
 def test_compute_and_aggregate_pvalue_for_test_stat():
     test_stat_array = np.random.uniform(0, 30, size = (5,5))
     truncation_X = 10
