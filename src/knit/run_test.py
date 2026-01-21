@@ -34,15 +34,16 @@ def run_test(
         
             
     Returns:
-        - pval_agg (float) : p value aggregated over quantiles of bandwidth_X and bandwidth_Y
+        - pval_agg (float) : p value aggregated over quantiles of bandwidth_X and bandwidth_Y 
         - max_test_stat (np.array) : maximum test statistic over quantiles of bandwidth_X and bandwidth_Y (for determining rank of gene in SVG detection when pval is 0)
         - pval_array (np.array) : Array of p values for each quantile of bandwidth_X and bandwidth_Y
-        If output_projections is True:
-            - X_test : X test set used to compute test statistic, each row of A/B coresponds to an observation/row of X test
-            - Y_test : Y test set used to compute test statistic, each row of A/B coresponds to an observation/row of Y test
-            - A_ouput (np.array) : Projection of embedding of X test set onto principal directions. Each column is projection in one direction.
-            - B_output (np.array) : Projection of embedding of Y test set onto principal directions. Each column is projection in one direction.   
+        - X_test (if output_projections == True) : X test set used to compute test statistic, each row of A/B coresponds to an observation/row of X test
+        - Y_test (if output_projections == True) : Y test set used to compute test statistic, each row of A/B coresponds to an observation/row of Y test
+        - A_ouput (if output_projections == True) (np.array) : Projection of embedding of X test set onto principal directions. Each column is projection in one direction.
+        - B_output (if output_projections == True) (np.array) : Projection of embedding of Y test set onto principal directions. Each column is projection in one direction.   
+    
         
+
     """
     # Check shape of X and Y
     if X.shape[0] != Y.shape[0]:
@@ -155,7 +156,7 @@ def split_train_test_sets(
 def compute_distance_matrices_from_train_test_sets(
         X_train_V:np.array, Y_train_V:np.array, X_train_W:np.array,
         Y_train_W:np.array, X_test:np.array, Y_test:np.array,
-        projection_X:str
+        projection_X : str = 'pcr'
         ):
     """
     Compute distances matrices that will need to compute bandwidths and kernels for test statistic
@@ -285,11 +286,9 @@ def compute_distance_matrix(
     X_2 = X_2.reshape(n_2, -1)   # so also works for X_2 input that are vectors
     
     # Compute distance matrix
-    diag_X_1 = np.repeat(np.diag(X_1@X_1.T), n_2).reshape(n_1, n_2)
-    diag_X_2 = np.tile(np.diag(X_2@X_2.T), n_1).reshape(n_1, n_2)
-    distance_matrix = diag_X_1 + diag_X_2 - 2*X_1@X_2.T
+    distance_matrix = (np.diag(X_1@X_1.T).reshape(n_1, 1) + np.diag(X_2@X_2.T).reshape(1, n_2) - 2*X_1@X_2.T)
 
-    return distance_matrix
+    return distance_matrix 
 
 def compute_gram_matrix_from_distance_matrix(
         distance_matrix:np.array, kernel:str, bandwidth:float
