@@ -44,6 +44,15 @@ def run_test(
             - B_output (np.array) : Projection of embedding of Y test set onto principal directions. Each column is projection in one direction.   
         
     """
+    # Check shape of X and Y
+    if X.shape[0] != Y.shape[0]:
+        raise ValueError("X and Y must have the same number of observations")
+    
+    if len(X.shape) == 1:
+        X = X.reshape(-1,1)
+
+    if len(Y.shape) == 1:
+        Y = Y.reshape(-1,1)
 
     # Split X and Y into 2 train and test sets
     X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y, proportion_train_V, proportion_train_W)
