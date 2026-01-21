@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.sparse.linalg import eigs
 from scipy.stats import chi2
-from compute_statistic import compute_test_statistic_from_gram_matrices
+from knit.compute_statistic import compute_test_statistic_from_gram_matrices
 
 
 # Main function to run test
