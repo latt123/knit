@@ -1,10 +1,10 @@
 import numpy as np
 
-from run_test import split_train_test_sets
+from knit.run_test import split_train_test_sets
 def test_split_train_test_sets():
 
     X = np.ones((1000, 2))
-    Y = np.ones((X.shape(0), 1))
+    Y = np.ones((X.shape[0], 1))
     X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y)      
 
     assert X_train_V.shape[0] + X_train_W.shape[0] + X_test.shape[0] == X.shape[0]
