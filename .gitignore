@@ -1,7 +1,6 @@
 *.pyc
 dist/
 *.vscode* 
-.python-version
 
 
 # # From Ghislain
