@@ -2,7 +2,7 @@ import numpy as np
 from scipy.stats import chi2
 
 
-# Test functions used to seperate steps of test
+# From run_test.py - Test functions used to seperate steps of test
 from knit.run_test import split_train_test_sets
 def test_split_train_test_sets():
     # Set X and Y as arrays of ones and apply function
@@ -126,3 +126,14 @@ def test_compute_gram_matrix_from_distance_matrix():
 
     # Check that the two distance matrices are the same
     np.testing.assert_allclose(gram_matrix, gram_matrix_loop)
+
+
+# From compute_statistic.py 
+from knit.compute_statistic import centre_rows_and_columns
+def test_centre_rows_and_columns():
+    A = centre_rows_and_columns(np.ones((10, 10)))
+    assert np.allclose(A, np.zeros((10,10)))
+
+    A = centre_rows_and_columns(np.random.normal(size = (10, 10)))
+    assert np.allclose(np.mean(A, axis = 1), np.zeros(10))
+    assert np.allclose(np.mean(A, axis = 0), np.zeros(10))
