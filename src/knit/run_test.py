@@ -258,7 +258,7 @@ def compute_and_aggregate_pvalue_for_test_stat(
     n_tests = test_stat_array.shape[0]*test_stat_array.shape[1]
 
     # Calculated pvalue for each combination of bandwidths
-    pval_array = 1 - chi2.cdf(test_stat_array, df = truncation_X*truncation_e)
+    pval_array = 1 - chi2.sf(test_stat_array, df = truncation_X*truncation_e)
 
     # Aggregate the pvals
     pval_agg = np.min((np.min(pval_array)*n_tests,1))
