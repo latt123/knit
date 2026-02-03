@@ -67,10 +67,10 @@ def run_test(
 
     # Check whether all quantiles are zero, if so use single mean bandwidth?
     if np.max(bandwidth_X_values) == 0:
-        bandwidth_X_values = np.mean(D_X_VV)
+        bandwidth_X_values = np.quantile(D_X_VV[(D_X_VV > 0)], quantiles_bandwidth_X)
 
     if np.max(bandwidth_Y_values) == 0:
-        bandwidth_Y_values = np.mean(D_Y_WW)    
+        bandwidth_Y_values = np.quantile(D_Y_WW[(D_Y_WW > 0)], quantiles_bandwidth_Y)  
 
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
     test_stat_array = np.zeros((len(quantiles_bandwidth_X), len(quantiles_bandwidth_Y)))
