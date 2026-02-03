@@ -2,6 +2,7 @@
 import numpy as np
 from numpy.linalg import LinAlgError
 from scipy.sparse.linalg import ArpackNoConvergence
+from scipy.sparse.linalg import ArpackError
 from scipy.sparse.linalg import eigs
 from scipy.stats import chi2
 
@@ -109,6 +110,12 @@ def run_test(
                         B = np.zeros((Y_test.shape[0], truncation_e))
                         continue
 
+                    except ArpackError:
+                        test_stat = 0
+                        A = np.zeros((X_test.shape[0], truncation_X))
+                        B = np.zeros((Y_test.shape[0], truncation_e))
+                        continue
+                        
 
                     # If test stat is largest so far, store A and B for output
                     if output_projections: 
