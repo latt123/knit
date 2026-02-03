@@ -90,7 +90,6 @@ def run_test(
                     K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_distance_matrices(D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW, projection_X, kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
 
                     try:
-
                         # Compute Test Stat and output projections
                         test_stat, A, B = compute_test_statistic_from_gram_matrices(K_VV, K_WV, L_WW, K_testV, L_testW, L_VV, projection_X, truncation_X, truncation_e)
 
