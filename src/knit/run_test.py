@@ -1,8 +1,10 @@
 # Functions for running independence test
 import numpy as np
 from numpy.linalg import LinAlgError
+from scipy.sparse.linalg import ArpackNoConvergence
 from scipy.sparse.linalg import eigs
 from scipy.stats import chi2
+
 from knit.compute_statistic import compute_test_statistic_from_gram_matrices
 
 
@@ -99,6 +101,14 @@ def run_test(
                         A = np.zeros((X_test.shape[0], truncation_X))
                         B = np.zeros((Y_test.shape[0], truncation_e))
                         continue
+
+                    # Continue if ArpackNoConvergence but continue for other value of bandwidth
+                    except ArpackNoConvergence:
+                        test_stat = 0
+                        A = np.zeros((X_test.shape[0], truncation_X))
+                        B = np.zeros((Y_test.shape[0], truncation_e))
+                        continue
+
 
                     # If test stat is largest so far, store A and B for output
                     if output_projections: 
