@@ -94,17 +94,21 @@ def run_test(
                         # Compute Test Stat and output projections
                         test_stat, A, B = compute_test_statistic_from_gram_matrices(K_VV, K_WV, L_WW, K_testV, L_testW, L_VV, projection_X, truncation_X, truncation_e)
 
-                        # If test stat is largest so far, store A and B for output
-                        if output_projections: 
-                            if test_stat > np.max(test_stat_array):
-                                A_output = A
-                                B_output = B
-
-                        # Store test stat
-                        test_stat_array[i,j] = test_stat
-
+                        # Continue if LinAlgError but continue for other value of bandwidth
                     except LinAlgError:
+                        test_stat = 0
+                        A = np.zeros((X_test.shape[0], truncation_X))
+                        B = np.zeros((Y_test.shape[0], truncation_e))
                         continue
+
+                    # If test stat is largest so far, store A and B for output
+                    if output_projections: 
+                        if test_stat > np.max(test_stat_array):
+                            A_output = A
+                            B_output = B
+
+                    # Store test stat
+                    test_stat_array[i,j] = test_stat
 
                 j += 1                
         i+= 1
