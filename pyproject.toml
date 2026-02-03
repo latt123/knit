@@ -8,7 +8,7 @@ description = "A normalised independence test using kernels."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "numpy>=2.4.1",
+    "numpy>=2.3",
     "scipy>=1.17.0",
 ]
 
