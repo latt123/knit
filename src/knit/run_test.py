@@ -65,6 +65,13 @@ def run_test(
     bandwidth_X_values = np.quantile(D_X_VV, quantiles_bandwidth_X)
     bandwidth_Y_values = np.quantile(D_Y_WW, quantiles_bandwidth_Y)
 
+    # Check whether all quantiles are zero, if so use single mean bandwidth?
+    if np.max(bandwidth_X_values) == 0:
+        bandwidth_X_values = np.mean(D_X_VV)
+
+    if np.max(bandwidth_Y_values) == 0:
+        bandwidth_Y_values = np.mean(D_Y_WW)    
+
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
     test_stat_array = np.zeros((len(quantiles_bandwidth_X), len(quantiles_bandwidth_Y)))
 
@@ -92,9 +99,7 @@ def run_test(
 
                     # Store test stat
                     test_stat_array[i,j] = test_stat
-
-                j += 1
-                
+                j += 1                
         i+= 1
 
     # Calculated the aggreagated pvalue and pvalue for each test stat in array
