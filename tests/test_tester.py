@@ -14,53 +14,36 @@ def test_split_train_test_sets():
     assert X_train_V.shape[0] + X_train_W.shape[0] + X_test.shape[0] == X.shape[0]
     assert Y_train_V.shape[0] + Y_train_W.shape[0] + Y_test.shape[0] == Y.shape[0]
 
-from knit.run_test import compute_distance_matrices_from_train_test_sets
-def test_compute_distance_matrices_from_train_test_sets():
+from knit.run_test import compute_gram_matrices_from_train_test_split
+def test_compute_gram_matrices_from_train_test_split():
     # Create the test and train sets needed to run the function from X and Y randomly generated
     X = np.random.uniform(-1 ,1, size = (1000,2))
     Y = np.random.normal(0, 1, size = (X.shape[0], 1))
     X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y)      
 
-    # Run the funciton on these train sets
-    D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW = compute_distance_matrices_from_train_test_sets(X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test, 'pcr')
-
-    # Test one element of each distance matrix
-    np.testing.assert_approx_equal(D_X_VV[20,30], np.sum((X_train_V[20,:] - X_train_V[30,:])**2))
-    np.testing.assert_approx_equal(D_X_WV[43,27], np.sum((X_train_W[43,:] - X_train_V[27,:])**2))
-    np.testing.assert_approx_equal(D_X_testV[81,19], np.sum((X_test[81,:] - X_train_V[19,:])**2))
-    np.testing.assert_approx_equal(D_Y_WW[100,3], np.sum((Y_train_W[100,:] - Y_train_W[3,:])**2))
-    np.testing.assert_approx_equal(D_Y_testW[99,1], np.sum((Y_test[99,:] - Y_train_W[1,:])**2))
-
-    # Running the test with pcr projection means that this matrix is None
-    assert D_Y_VV == None
-
-
-from knit.run_test import compute_gram_matrices_from_distance_matrices  
-def test_compute_gram_matrices_from_distance_matrices():
-    # Create distance matrix needed to run the function from the test and train sets of X and Y randomly generated
-    X = np.random.uniform(-1 ,1, size = (1000,2))
-    Y = np.random.normal(0, 1, size = (X.shape[0], 1))
-    X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y)      
-    D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW = compute_distance_matrices_from_train_test_sets(X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test, 'pcr')
-
-    # Set bandwidth X and Y
     kernel_X = 'gaussian'
-    kernel_Y = 'gaussian'
+    kernel_Y = 'distance'
     bandwidth_X = 1
     bandwidth_Y = 1
 
-    # Run the funciton on these distance matrices - use gaussian kernels
-    K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_distance_matrices(D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW, 'pcr', kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
 
-    # Test one element of each matrix
-    np.testing.assert_approx_equal(K_VV[20,30], np.exp(-D_X_VV[20,30]/(2*bandwidth_X**2)))
-    np.testing.assert_approx_equal(K_WV[43,27], np.exp(-D_X_WV[43,27]/(2*bandwidth_X**2)))
-    np.testing.assert_approx_equal(K_testV[81,19], np.exp(-D_X_testV[81,19]/(2*bandwidth_X**2)))
-    np.testing.assert_approx_equal(L_WW[99,1], np.exp(-D_Y_WW[99,1]/(2*bandwidth_Y**2)))
-    np.testing.assert_approx_equal(L_testW[99,1], np.exp(-D_Y_testW[99,1]/(2*bandwidth_Y**2)))
+    # Run the funciton on these train sets
+    K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_train_test_split(X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test, kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
 
-    # Running the test with pcr projection means that this matrix is None
-    assert L_VV == None
+
+    # Test one element of each gram matrix with gaussian kernel
+    np.testing.assert_approx_equal(K_VV[20,30], np.exp(-np.sum((X_train_V[20,:] - X_train_V[30,:])**2)/2*bandwidth_X**2))
+    np.testing.assert_approx_equal(K_WV[43,27], np.exp(-np.sum((X_train_W[43,:] - X_train_V[27,:])**2)/2*bandwidth_X**2))
+    np.testing.assert_approx_equal(K_testV[81,19], np.exp(-np.sum((X_test[81,:] - X_train_V[19,:])**2)/2*bandwidth_X**2))
+
+    # Test one element of each gram matrix with distance kernel
+    np.testing.assert_approx_equal(L_WW[100,3], np.sum((Y_train_W[100,:] - Y_train_W[3,:])**2)/bandwidth_Y)
+    np.testing.assert_approx_equal(L_WW[100,3], np.sum((Y_train_W[100,:] - Y_train_W[3,:])**2)/bandwidth_Y)
+    np.testing.assert_approx_equal(L_testW[99,1], np.sum((Y_test[99,:] - Y_train_W[1,:])**2)/bandwidth_Y)
+
+
+
+
 
 
 from knit.run_test import compute_and_aggregate_pvalue_for_test_stat
@@ -102,8 +85,8 @@ def test_compute_distance_matrix():
     np.testing.assert_allclose(distance_matrix, distance_matrix_loop)
 
 
-from knit.run_test import compute_gram_matrix_from_distance_matrix
-def test_compute_gram_matrix_from_distance_matrix():
+from knit.run_test import compute_gram_matrix
+def test_compute_gram_matrix():
     n_1 = 100
     n_2 = 300
     d = 3
@@ -114,9 +97,8 @@ def test_compute_gram_matrix_from_distance_matrix():
     kernel_X = 'gaussian'
     bandwidth_X = 1
 
-    # Create the distance matrix using the function
-    distance_matrix = compute_distance_matrix(X_1, X_2)
-    gram_matrix = compute_gram_matrix_from_distance_matrix(distance_matrix, kernel_X, bandwidth_X)
+    # Create the gram matrix using the function
+    gram_matrix = compute_gram_matrix(X_1, X_2, kernel_X, bandwidth_X)
 
     # Create the distance matrix using a loop
     gram_matrix_loop = np.zeros((n_1, n_2)) 
