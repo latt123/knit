@@ -26,8 +26,8 @@ def run_test(
         - Y (np.array) : Input data for Y, response variable (transcript counts in SVG detection)
         - kernel_X (str) : Kernel function for X, string equal to 'gaussian', 'distance' or 'laplace'. If string doesn't match use 'distance'.
         - kernel_Y (str) : Kernel function for Y, string equal to 'gaussian', 'distance' or 'laplace'. If string doesn't match use 'distance'.
-        - quantiles_bandwidth_X (list) : List of quantile of the distance matrix for X to use as bandwidth for kernel X
-        - quantiles_bandwidth_Y (list) : List of quantile of the distance matrix for Y to use as bandwidth for kernel Y
+        - quantiles_bandwidth_X (list) : List of quantile of NONZERO values of the distance matrix for X to use as bandwidth for kernel X
+        - quantiles_bandwidth_Y (list) : List of quantile of NONZERO values of the distance matrix for Y to use as bandwidth for kernel Y
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
         - output_projections (bool) : Whether to output the projections of X and Y
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic
@@ -66,15 +66,8 @@ def run_test(
     D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW = compute_distance_matrices_from_train_test_sets(X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test, projection_X)
 
     # Determine the quantile values to use as bandwidths using train set X VV
-    bandwidth_X_values = np.quantile(D_X_VV, quantiles_bandwidth_X)
-    bandwidth_Y_values = np.quantile(D_Y_WW, quantiles_bandwidth_Y)
-
-    # Check whether all quantiles are zero, if so use single mean bandwidth?
-    if np.max(bandwidth_X_values) == 0:
-        bandwidth_X_values = np.quantile(D_X_VV[(D_X_VV > 0)], quantiles_bandwidth_X)
-
-    if np.max(bandwidth_Y_values) == 0:
-        bandwidth_Y_values = np.quantile(D_Y_WW[(D_Y_WW > 0)], quantiles_bandwidth_Y)  
+    bandwidth_X_values = np.quantile(D_X_VV[(D_X_VV > 0)], quantiles_bandwidth_X)
+    bandwidth_Y_values = np.quantile(D_Y_WW[(D_Y_WW > 0)], quantiles_bandwidth_Y)  
 
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
     test_stat_array = np.zeros((len(quantiles_bandwidth_X), len(quantiles_bandwidth_Y)))
