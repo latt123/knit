@@ -298,29 +298,29 @@ def compute_gram_matrix(
             gram_matrix = 1/(1 + distance_matrix/(bandwidth**2))
 
 
-    if kernel in ['gaussian_ZI', 'distance_ZI', 'laplace_ZI', 'student_ZI']:
-        # Compute number of oberservations and format input so also works for vectors
-        n_1 = X_1.shape[0]
-        n_2 = X_2.shape[0]
-        X_1 = X_1.reshape(n_1, -1)   # so also works for X_1 input that are vectors
-        X_2 = X_2.reshape(n_2, -1)   # so also works for X_2 input that are vectors
-        X_1_non_zero = X_1[np.sum(X_1**2, axis = 1) > 0]
-        X_2_non_zero = X_2[np.sum(X_2**2, axis = 1) > 0]
-        prop_X_1_non_zero = X_1_non_zero.shape[0]/X_1.shape[0]
-        prop_X_2_non_zero = X_2_non_zero.shape[0]/X_2.shape[0]
-        distance_matrix_non_zero = compute_distance_matrix(X_1_non_zero, X_2_non_zero)
+    # if kernel in ['gaussian_ZI', 'distance_ZI', 'laplace_ZI', 'student_ZI']:
+    #     # Compute number of oberservations and format input so also works for vectors
+    #     n_1 = X_1.shape[0]
+    #     n_2 = X_2.shape[0]
+    #     X_1 = X_1.reshape(n_1, -1)   # so also works for X_1 input that are vectors
+    #     X_2 = X_2.reshape(n_2, -1)   # so also works for X_2 input that are vectors
+    #     X_1_non_zero = X_1[np.sum(X_1**2, axis = 1) > 0]
+    #     X_2_non_zero = X_2[np.sum(X_2**2, axis = 1) > 0]
+    #     prop_X_1_non_zero = X_1_non_zero.shape[0]/X_1.shape[0]
+    #     prop_X_2_non_zero = X_2_non_zero.shape[0]/X_2.shape[0]
+    #     distance_matrix_non_zero = compute_distance_matrix(X_1_non_zero, X_2_non_zero)
 
-        if kernel == 'gaussian_ZI':
-            gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*np.exp(-distance_matrix_non_zero/(2*bandwidth**2))  
+    #     if kernel == 'gaussian_ZI':
+    #         gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*np.exp(-distance_matrix_non_zero/(2*bandwidth**2))  
 
-        if kernel == 'distance_ZI':
-            gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*distance_matrix_non_zero/bandwidth
+    #     if kernel == 'distance_ZI':
+    #         gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*distance_matrix_non_zero/bandwidth
 
-        if kernel == 'laplace_ZI':
-            gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*np.exp(-distance_matrix_non_zero/bandwidth) 
+    #     if kernel == 'laplace_ZI':
+    #         gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*np.exp(-distance_matrix_non_zero/bandwidth) 
         
-        if kernel == 'student_ZI':
-            gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*1/(1 + distance_matrix_non_zero/(bandwidth**2))
+    #     if kernel == 'student_ZI':
+    #         gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*1/(1 + distance_matrix_non_zero/(bandwidth**2))
     
 
     return gram_matrix
