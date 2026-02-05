@@ -75,52 +75,47 @@ def run_test(
     # Run test for each value of bandwidth_X and bandwidth_Y 
     i = 0
     for bandwidth_X in bandwidth_X_values:
-        # May be quantiles of distance matrix that are equal to zero, in this case we do not compute the test statistic and the pvalue will be 1. Therefore not influencing the aggregated pvalue.
-        if bandwidth_X !=0: 
-            j = 0
-            for bandwidth_Y in bandwidth_Y_values:
-                # May be quantiles of distance matrix that are equal to zero, in this case we do not compute the test statistic and the pvalue will be 1. Therefore not influencing the aggregated pvalue.
-                if bandwidth_Y != 0: 
+        j = 0
+        for bandwidth_Y in bandwidth_Y_values:
+            # Compute gram matrics in this case
+            K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_distance_matrices(D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW, projection_X, kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
+
+            try:
+                # Compute Test Stat and output projections
+                test_stat, A, B = compute_test_statistic_from_gram_matrices(K_VV, K_WV, L_WW, K_testV, L_testW, L_VV, projection_X, truncation_X, truncation_e)
+
+            # Continue if ArpackNoConvergence but continue for other value of bandwidth
+            except ArpackError:
+                test_stat = 0
+                A = np.zeros((X_test.shape[0], truncation_X))
+                B = np.zeros((Y_test.shape[0], truncation_e))
+                continue
                 
-                    # Compute gram matrics in this case
-                    K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_distance_matrices(D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW, projection_X, kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
 
-                    try:
-                        # Compute Test Stat and output projections
-                        test_stat, A, B = compute_test_statistic_from_gram_matrices(K_VV, K_WV, L_WW, K_testV, L_testW, L_VV, projection_X, truncation_X, truncation_e)
+                # Continue if LinAlgError but continue for other value of bandwidth
+            except LinAlgError:
+                test_stat = 0
+                A = np.zeros((X_test.shape[0], truncation_X))
+                B = np.zeros((Y_test.shape[0], truncation_e))
+                continue
 
-                    # Continue if ArpackNoConvergence but continue for other value of bandwidth
-                    except ArpackError:
-                        test_stat = 0
-                        A = np.zeros((X_test.shape[0], truncation_X))
-                        B = np.zeros((Y_test.shape[0], truncation_e))
-                        continue
-                        
+            # Continue if ArpackNoConvergence but continue for other value of bandwidth
+            except ArpackNoConvergence:
+                test_stat = 0
+                A = np.zeros((X_test.shape[0], truncation_X))
+                B = np.zeros((Y_test.shape[0], truncation_e))
+                continue
 
-                        # Continue if LinAlgError but continue for other value of bandwidth
-                    except LinAlgError:
-                        test_stat = 0
-                        A = np.zeros((X_test.shape[0], truncation_X))
-                        B = np.zeros((Y_test.shape[0], truncation_e))
-                        continue
+            # If test stat is largest so far, store A and B for output
+            if output_projections: 
+                if test_stat > np.max(test_stat_array):
+                    A_output = A
+                    B_output = B
 
-                    # Continue if ArpackNoConvergence but continue for other value of bandwidth
-                    except ArpackNoConvergence:
-                        test_stat = 0
-                        A = np.zeros((X_test.shape[0], truncation_X))
-                        B = np.zeros((Y_test.shape[0], truncation_e))
-                        continue
+            # Store test stat
+            test_stat_array[i,j] = test_stat
 
-                    # If test stat is largest so far, store A and B for output
-                    if output_projections: 
-                        if test_stat > np.max(test_stat_array):
-                            A_output = A
-                            B_output = B
-
-                    # Store test stat
-                    test_stat_array[i,j] = test_stat
-
-                j += 1                
+            j += 1                
         i+= 1
 
     # Calculated the aggreagated pvalue and pvalue for each test stat in array
