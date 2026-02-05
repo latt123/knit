@@ -24,8 +24,8 @@ def run_test(
     Args:
         - X (np.array) : Input data for X, regressor variable (locations of spots/cells in SVG detection)
         - Y (np.array) : Input data for Y, response variable (transcript counts in SVG detection)
-        - kernel_X (str) : Kernel function for X, string equal to 'gaussian', 'distance' or 'laplace'. If string doesn't match use 'distance'.
-        - kernel_Y (str) : Kernel function for Y, string equal to 'gaussian', 'distance' or 'laplace'. If string doesn't match use 'distance'.
+        - kernel_X (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student' or 'laplace'. Or string equal to 'gaussian_ZI', 'distance_ZI', 'student_ZI' or 'laplace_ZI' for zero inflated version. 
+        - kernel_Y (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student' or 'laplace'. Or string equal to 'gaussian_ZI', 'distance_ZI', 'student_ZI' or 'laplace_ZI' for zero inflated version. 
         - quantiles_bandwidth_X (list) : List of quantile of NONZERO values of the distance matrix for X to use as bandwidth for kernel X
         - quantiles_bandwidth_Y (list) : List of quantile of NONZERO values of the distance matrix for Y to use as bandwidth for kernel Y
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
@@ -62,10 +62,10 @@ def run_test(
     # Split X and Y into 2 train and test sets
     X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y, proportion_train_V, proportion_train_W)
 
-    # Compute distance matrices between sets that will need to compute bandwidths and kernels
-    D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW = compute_distance_matrices_from_train_test_sets(X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test, projection_X)
-
     # Determine the quantile values to use as bandwidths using train set X VV
+    D_X_VV = compute_distance_matrix(X_train_V, X_train_W)
+    D_Y_WW = compute_distance_matrix(Y_train_W, Y_train_W)    
+
     bandwidth_X_values = np.quantile(D_X_VV[(D_X_VV > 0)], quantiles_bandwidth_X)
     bandwidth_Y_values = np.quantile(D_Y_WW[(D_Y_WW > 0)], quantiles_bandwidth_Y)  
 
@@ -78,7 +78,7 @@ def run_test(
         j = 0
         for bandwidth_Y in bandwidth_Y_values:
             # Compute gram matrics in this case
-            K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_distance_matrices(D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW, projection_X, kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
+            K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_train_test_split(X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test, kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
 
             try:
                 # Compute Test Stat and output projections
@@ -174,13 +174,14 @@ def split_train_test_sets(
 
     return X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test
 
-def compute_distance_matrices_from_train_test_sets(
-        X_train_V:np.array, Y_train_V:np.array, X_train_W:np.array,
-        Y_train_W:np.array, X_test:np.array, Y_test:np.array,
-        projection_X : str = 'pcr'
-        ):
+def compute_gram_matrices_from_train_test_split(
+    X_train_V:np.array, Y_train_V:np.array, X_train_W:np.array,
+    Y_train_W:np.array, X_test:np.array, Y_test:np.array,
+    kernel_X:str = 'gaussian', kernel_Y:str = 'gaussian', 
+    bandwidth_X:float = 0.5, bandwidth_Y:float = 0.5
+    ): 
     """
-    Compute distances matrices that will need to compute bandwidths and kernels for test statistic
+    Compute gram matrices that will need to test statistic
 
     Args:
         - X_train_V (np.array) : X train set V
@@ -190,51 +191,11 @@ def compute_distance_matrices_from_train_test_sets(
         - X_test (np.array) : X test set
         - Y_test (np.array) : Y test set
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'. If 'pls', also compute distance matrix for Y train set V
-
-    Returns:
-        - 
-
-    """
-
-    # Compute distance matrices between sets 
-    D_X_VV = compute_distance_matrix(X_train_V, X_train_V)
-    D_X_WV = compute_distance_matrix(X_train_W, X_train_V)
-    D_X_testV = compute_distance_matrix(X_test, X_train_V)
-
-    # Distance matrix that only need if projection is PLS
-    if projection_X == 'pls':
-        D_Y_VV = compute_distance_matrix(Y_train_V, Y_train_V)
-    else:
-        D_Y_VV = None
-
-    D_Y_WW = compute_distance_matrix(Y_train_W, Y_train_W)
-    D_Y_testW = compute_distance_matrix(Y_test, Y_train_W)
-
-    return D_X_VV, D_X_WV, D_X_testV, D_Y_VV, D_Y_WW, D_Y_testW
-
-def compute_gram_matrices_from_distance_matrices(
-        D_X_VV:np.array, D_X_WV:np.array, D_X_testV:np.array, 
-        D_Y_VV, D_Y_WW:np.array, D_Y_testW:np.array, 
-        projection_X:str, 
-        kernel_X:str, kernel_Y:str, 
-        bandwidth_X:float, bandwidth_Y:float
-        ): 
-    """
-    Compute gram matrices that will need to compute test statistic from distance matrices and bandwidths
-
-    Args: 
-        - D_X_VV (np.array) : Distance matrix between X train set V and X train set V
-        - D_X_WV (np.array) : Distance matrix between X train set W and X train set V
-        - D_X_testV (np.array) : Distance matrix between X test set and X train set V
-        - D_Y_VV : Distance matrix between Y train V and Y train V (only if projection_X == 'pls'), None otherwise
-        - D_Y_WW (np.array) : Distance matrix between Y train set W and Y train set W
-        - D_Y_testW (np.array) : Distance matrix between Y test set and Y train set W
-        - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
-        - kernel_X (str) : Kernel function for X
-        - kernel_Y (str) : Kernel function for Y
+        - kernel_X (str) : Kernel for X 
+        - kernel_Y (str) : Kernel for Y
         - bandwidth_X (float) : Bandwidth for X
         - bandwidth_Y (float) : Bandwidth for Y
-    
+
     Returns:
         - K_VV (np.array) : Gram matrix between X train set V and X train set V using kernel X and bandwidth X
         - K_WV (np.array) : Gram matrix between X train set W and X train set V
@@ -242,20 +203,15 @@ def compute_gram_matrices_from_distance_matrices(
         - L_VV : Gram matrix between Y train V and Y train V (only if projection_X == 'pls'), None otherwise
         - L_WW (np.array) : Gram matrix between Y train set W and Y train set W
         - L_testW (np.array) : Gram matrix between Y test set and Y train set W
-
     """
 
     # Compute gram matrics in this case
-    K_VV = compute_gram_matrix_from_distance_matrix(D_X_VV, kernel_X, bandwidth_X)
-    K_WV = compute_gram_matrix_from_distance_matrix(D_X_WV, kernel_X, bandwidth_X)
-    L_WW = compute_gram_matrix_from_distance_matrix(D_Y_WW, kernel_Y, bandwidth_Y)
-    K_testV = compute_gram_matrix_from_distance_matrix(D_X_testV, kernel_X, bandwidth_X)
-    L_testW = compute_gram_matrix_from_distance_matrix(D_Y_testW, kernel_Y, bandwidth_Y) 
-
-    if projection_X == 'pls':
-        L_VV = compute_gram_matrix_from_distance_matrix(D_Y_VV, kernel_Y, bandwidth_Y)
-    else:
-        L_VV = None
+    K_VV = compute_gram_matrix(X_train_V, X_train_V, kernel_X, bandwidth_X)
+    K_WV = compute_gram_matrix(X_train_W, X_train_V, kernel_X, bandwidth_X)
+    L_WW = compute_gram_matrix(Y_train_W, Y_train_W, kernel_Y, bandwidth_Y)
+    K_testV = compute_gram_matrix(X_test, X_train_V, kernel_X, bandwidth_X)
+    L_testW = compute_gram_matrix(Y_test, Y_train_W, kernel_Y, bandwidth_Y) 
+    L_VV = compute_gram_matrix(Y_train_V, Y_train_V, kernel_Y, bandwidth_Y)
 
     return K_VV, K_WV, K_testV, L_VV, L_WW, L_testW
 
@@ -311,15 +267,15 @@ def compute_distance_matrix(
 
     return distance_matrix 
 
-def compute_gram_matrix_from_distance_matrix(
-        distance_matrix:np.array, kernel:str, bandwidth:float
+def compute_gram_matrix(
+        X_1:np.array, X_2:np.array, kernel:str, bandwidth:float
         ) -> np.array:
     """ 
-    Compute gram_matrixmatrix from a distance matrix with respect to given kernel and bandwidth. If string doesn't match 'gaussian', 'distance', 'laplace' then return for distance.
+    Compute gram_matrixmatrix from a distance matrix with respect to given kernel and bandwidth. If string doesn't match 'gaussian', 'distance', 'laplace' t
 
     Args:
         - distance_matrix (np.array) : Distance matrix
-        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace'
+        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace' 'student', 'gaussian_ZI', 'distance_ZI', 'laplace_ZI', 'student_ZI'
         - bandwidth (float) : Bandwidth of kernel function
 
     Returns:    
@@ -327,15 +283,45 @@ def compute_gram_matrix_from_distance_matrix(
 
     """
 
-    if kernel == 'gaussian':
-        gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))   
+    if kernel in ['gaussian', 'distance', 'laplace', 'student']:
+        distance_matrix = compute_distance_matrix(X_1, X_2)
+        if kernel == 'gaussian':
+            gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))   
+
+        if kernel == 'laplace':
+            gram_matrix = np.exp(-np.sqrt(distance_matrix)/bandwidth)
+
+        if kernel == 'distance':
+            gram_matrix = distance_matrix/bandwidth
+
+        if kernel == 'student':
+            gram_matrix = 1/(1 + distance_matrix/(bandwidth**2))
 
 
-    if kernel == 'laplace':
-        gram_matrix = np.exp(-np.sqrt(distance_matrix)/bandwidth)
+    if kernel in ['gaussian_ZI', 'distance_ZI', 'laplace_ZI', 'student_ZI']:
+        # Compute number of oberservations and format input so also works for vectors
+        n_1 = X_1.shape[0]
+        n_2 = X_2.shape[0]
+        X_1 = X_1.reshape(n_1, -1)   # so also works for X_1 input that are vectors
+        X_2 = X_2.reshape(n_2, -1)   # so also works for X_2 input that are vectors
+        X_1_non_zero = X_1[np.sum(X_1**2, axis = 1) > 0]
+        X_2_non_zero = X_2[np.sum(X_2**2, axis = 1) > 0]
+        prop_X_1_non_zero = X_1_non_zero.shape[0]/X_1.shape[0]
+        prop_X_2_non_zero = X_2_non_zero.shape[0]/X_2.shape[0]
+        distance_matrix_non_zero = compute_distance_matrix(X_1_non_zero, X_2_non_zero)
 
-    if kernel == 'distance':
-        gram_matrix = distance_matrix/bandwidth
+        if kernel == 'gaussian_ZI':
+            gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*np.exp(-distance_matrix_non_zero/(2*bandwidth**2))  
+
+        if kernel == 'distance_ZI':
+            gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*distance_matrix_non_zero/bandwidth
+
+        if kernel == 'laplace_ZI':
+            gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*np.exp(-distance_matrix_non_zero/bandwidth) 
+        
+        if kernel == 'student_ZI':
+            gram_matrix = (1 - prop_X_1_non_zero)*(1 - prop_X_2_non_zero) + prop_X_1_non_zero*prop_X_2_non_zero*1/(1 + distance_matrix_non_zero/(bandwidth**2))
+    
 
     return gram_matrix
 
