@@ -153,15 +153,16 @@ def split_train_test_sets(
         - Y_test (np.array) : Test set for Y
 
     """ 
-    
-    # Set n to be number of oberservations
-    n= X.shape[0]
+    # Compute number of oberservations and format input so also works for vectors
+    n = X.shape[0]
+    X = X.reshape(n, -1)   # so also works for X input that are vectors
+    Y = Y.reshape(n, -1)   # so also works for Y input that are vectors
 
     # Generate n samples of uniform(0,1) to determine indices of the train and test sets
     groups = np.random.uniform(size = n)
 
     # Set train set V to obervations with groups less than proportion_train_V
-    X_train_V = X[groups < proportion_train_V,:]
+    X_train_V = X[groups < proportion_train_V]
     Y_train_V = Y[groups < proportion_train_V]
     
     # Set train set W to obervations with groups greater than proportion_train_V and less than proportion_train_V + proportion_train_W
