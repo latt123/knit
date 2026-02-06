@@ -299,7 +299,7 @@ def compute_gram_matrix(
             gram_matrix = 1/(1 + distance_matrix/(bandwidth**2))
 
 
-    if kernel in ['gaussian_ZI', 'distance_ZI', 'laplace_ZI', 'student_ZI']:
+    if kernel in ['gaussian_ZI'] #, 'distance_ZI', 'laplace_ZI', 'student_ZI']:
     
         # Compute number of oberservations and format input so also works for vectors
         n_1 = X_1.shape[0]
