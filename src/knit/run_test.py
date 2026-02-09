@@ -269,7 +269,7 @@ def compute_distance_matrix(
     return distance_matrix 
 
 def compute_gram_matrix(
-        X_1:np.array, X_2:np.array, kernel:str, bandwidth:float
+        X_1:np.array, X_2:np.array, kernel:str = 'gaussian', bandwidth:float = 1
         ) -> np.array:
     """ 
     Compute gram_matrixmatrix from a distance matrix with respect to given kernel and bandwidth. If string doesn't match 'gaussian', 'distance', 'laplace' t
