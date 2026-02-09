@@ -284,37 +284,26 @@ def compute_gram_matrix(
 
     """
 
-    if kernel in ['gaussian', 'distance', 'laplace', 'student']:
-        distance_matrix = compute_distance_matrix(X_1, X_2)
-        if kernel == 'gaussian':
-            gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))   
+    distance_matrix = compute_distance_matrix(X_1, X_2)
+    if kernel == 'gaussian':
+        gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))   
 
-        if kernel == 'laplace':
-            gram_matrix = np.exp(-np.sqrt(distance_matrix)/bandwidth)
+    if kernel == 'laplace':
+        gram_matrix = np.exp(-np.sqrt(distance_matrix)/bandwidth)
 
-        if kernel == 'distance':
-            gram_matrix = distance_matrix/bandwidth
+    if kernel == 'distance':
+        gram_matrix = distance_matrix/bandwidth
 
-        if kernel == 'student':
-            gram_matrix = 1/(1 + distance_matrix/(bandwidth**2))
-
-
-    if kernel in ['gaussian_ZI'] #, 'distance_ZI', 'laplace_ZI', 'student_ZI']:
-    
-        # Compute number of oberservations and format input so also works for vectors
-        n_1 = X_1.shape[0]
-        n_2 = X_2.shape[0]
-        X_1 = X_1.reshape(n_1, -1)   # so also works for X_1 input that are vectors
-        X_2 = X_2.reshape(n_2, -1)   # so also works for X_2 input that are vectors
-
-        prop_X_1_zero = (X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0]/n_1
-        prop_X_2_zero = (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0]/n_2
-
-        if kernel == 'gaussian_ZI':
-            gram_matrix = np.exp(-compute_distance_matrix(X_1, X_2)/(2*bandwidth**2))*(1 - prop_X_1_zero)*(1 - prop_X_2_zero)*(1/np.sqrt(2)) + np.exp(-compute_distance_matrix(np.zeros_like(X_1), X_2)/(2*bandwidth**2))*(prop_X_1_zero)*(1 - prop_X_2_zero) + np.exp(-compute_distance_matrix(X_1, np.zeros_like(X_2))/(2*bandwidth**2))*(1 - prop_X_1_zero)*(prop_X_2_zero) + np.sqrt(2*np.pi)*bandwidth*prop_X_1_zero*prop_X_2_zero
+    if kernel == 'student':
+        gram_matrix = 1/(1 + distance_matrix/(bandwidth**2))
 
 
-    
+
+    if kernel == 'gaussian_ZI':
+        prop_X_1_zero = (X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0]/X_1.shape[0]
+        prop_X_2_zero = (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0]/X_2.shape[0]
+        gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))*(1 - prop_X_1_zero)*(1 - prop_X_2_zero)*(1/np.sqrt(2)) + np.exp(-np.sum(X_2**2, axis = 1).reshape(1, -1)/(2*bandwidth**2))*(prop_X_1_zero)*(1 - prop_X_2_zero) + np.exp(-np.sum(X_1**2, axis = 1).reshape(-1, 1)/(2*bandwidth**2))*(1 - prop_X_1_zero)*(prop_X_2_zero) + np.sqrt(2*np.pi)*bandwidth*prop_X_1_zero*prop_X_2_zero
+
 
     return gram_matrix
 
