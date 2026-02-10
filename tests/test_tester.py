@@ -43,7 +43,12 @@ def test_compute_gram_matrices_from_train_test_split():
 
 
 
-
+from knit.run_test import compute_bandwidth_values
+def test_compute_bandwidth_values():
+    X = np.random.uniform(-1 ,1, size = (1000,2))
+    quantiles_bandwidth = 0.5
+    bandwidth_values = compute_bandwidth_values(X, quantiles_bandwidth)
+    assert len(bandwidth_values) == 1
 
 
 from knit.run_test import compute_and_aggregate_pvalue_for_test_stat
