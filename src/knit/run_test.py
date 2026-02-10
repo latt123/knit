@@ -13,7 +13,7 @@ from knit.compute_statistic import compute_test_statistic_from_gram_matrices
 def run_test(
         X, Y, 
         kernel_X : str = 'gaussian', kernel_Y : str = 'gaussian', 
-        quantiles_bandwidth_X : list = [0.5], quantiles_bandwidth_Y : list = [0.5], 
+        quantiles_bandwidth_X : list | float = 0.5, quantiles_bandwidth_Y : list | float = 0.5, 
         projection_X : str = 'pcr', output_projections : bool = False, 
         truncation_X : int  = 4, truncation_e : int = 4,
         proportion_train_V : float = 0.3, proportion_train_W : float = 0.3
@@ -65,6 +65,12 @@ def run_test(
     # Determine the quantile values to use as bandwidths using train set X VV
     D_X_VV = compute_distance_matrix(X_train_V, X_train_W)
     D_Y_WW = compute_distance_matrix(Y_train_W, Y_train_W)    
+
+    # Make quantiles_bandwidths into lists if not already
+    if type(quantiles_bandwidth_X) == float:
+        quantiles_bandwidth_X = [quantiles_bandwidth_X]
+    if type(quantiles_bandwidth_Y) == float:
+        quantiles_bandwidth_Y = [quantiles_bandwidth_Y]
 
     bandwidth_X_values = np.quantile(D_X_VV[(D_X_VV > 0)], quantiles_bandwidth_X)
     bandwidth_Y_values = np.quantile(D_Y_WW[(D_Y_WW > 0)], quantiles_bandwidth_Y)  
