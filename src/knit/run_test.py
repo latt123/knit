@@ -24,8 +24,8 @@ def run_test(
     Args:
         - X (np.array) : Input data for X, regressor variable (locations of spots/cells in SVG detection)
         - Y (np.array) : Input data for Y, response variable (transcript counts in SVG detection)
-        - kernel_X (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student' or 'laplace'. Or string equal to 'gaussian_ZI', 'distance_ZI', 'student_ZI' or 'laplace_ZI' for zero inflated version. 
-        - kernel_Y (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student' or 'laplace'. Or string equal to 'gaussian_ZI', 'distance_ZI', 'student_ZI' or 'laplace_ZI' for zero inflated version. 
+        - kernel_X (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student' or 'laplace'. Or string equal to 'gaussianZI', 'distanceZI', 'studentZI' or 'laplaceZI' for zero inflated version. 
+        - kernel_Y (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student' or 'laplace'. Or string equal to 'gaussianZI', 'distanceZI', 'studentZI' or 'laplaceZI' for zero inflated version. 
         - quantiles_bandwidth_X (list) : List of quantile of NONZERO values of the distance matrix for X to use as bandwidth for kernel X
         - quantiles_bandwidth_Y (list) : List of quantile of NONZERO values of the distance matrix for Y to use as bandwidth for kernel Y
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
@@ -291,7 +291,7 @@ def compute_gram_matrix(
 
     Args:
         - distance_matrix (np.array) : Distance matrix
-        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace' 'student', 'gaussian_ZI', 'distance_ZI', 'laplace_ZI', 'student_ZI'
+        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace' 'student', 'gaussianZI', 'distanceZI', 'laplaceZI', 'studentZI'
         - bandwidth (float) : Bandwidth of kernel function
 
     Returns:    
@@ -314,7 +314,7 @@ def compute_gram_matrix(
 
 
 
-    if kernel == 'gaussian_ZI':
+    if kernel == 'gaussianZI':
         prop_X_1_zero = (X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0]/X_1.shape[0]
         prop_X_2_zero = (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0]/X_2.shape[0]
         gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))*(1 - prop_X_1_zero)*(1 - prop_X_2_zero)*(1/np.sqrt(2)) + np.exp(-np.sum(X_2**2, axis = 1).reshape(1, -1)/(2*bandwidth**2))*(prop_X_1_zero)*(1 - prop_X_2_zero) + np.exp(-np.sum(X_1**2, axis = 1).reshape(-1, 1)/(2*bandwidth**2))*(1 - prop_X_1_zero)*(prop_X_2_zero) + np.sqrt(2*np.pi)*bandwidth*prop_X_1_zero*prop_X_2_zero
