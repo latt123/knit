@@ -50,6 +50,10 @@ def test_compute_bandwidth_values():
     bandwidth_values = compute_bandwidth_values(X, quantiles_bandwidth)
     assert len(bandwidth_values) == 1
 
+    quantiles_bandwidth = [0.25, 0.5, 0.75]
+    bandwidth_values = compute_bandwidth_values(X, quantiles_bandwidth)
+    assert len(bandwidth_values) == 3
+
 
 from knit.run_test import compute_and_aggregate_pvalue_for_test_stat
 def test_compute_and_aggregate_pvalue_for_test_stat():
