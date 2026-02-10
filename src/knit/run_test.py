@@ -62,21 +62,12 @@ def run_test(
     # Split X and Y into 2 train and test sets
     X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y, proportion_train_V, proportion_train_W)
 
-    # Determine the quantile values to use as bandwidths using train set X VV
-    D_X_VV = compute_distance_matrix(X_train_V, X_train_W)
-    D_Y_WW = compute_distance_matrix(Y_train_W, Y_train_W)    
-
-    # Make quantiles_bandwidths into lists if not already
-    if type(quantiles_bandwidth_X) == float:
-        quantiles_bandwidth_X = [quantiles_bandwidth_X]
-    if type(quantiles_bandwidth_Y) == float:
-        quantiles_bandwidth_Y = [quantiles_bandwidth_Y]
-
-    bandwidth_X_values = np.quantile(D_X_VV[(D_X_VV > 0)], quantiles_bandwidth_X)
-    bandwidth_Y_values = np.quantile(D_Y_WW[(D_Y_WW > 0)], quantiles_bandwidth_Y)  
+    # Compute bandwidth values
+    bandwidth_X_values = compute_bandwidth_values(X_train_V, quantiles_bandwidth_X)
+    bandwidth_Y_values = compute_bandwidth_values(Y_train_W, quantiles_bandwidth_Y)
 
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
-    test_stat_array = np.zeros((len(quantiles_bandwidth_X), len(quantiles_bandwidth_Y)))
+    test_stat_array = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values)))
 
     # Run test for each value of bandwidth_X and bandwidth_Y 
     i = 0
@@ -180,6 +171,24 @@ def split_train_test_sets(
     Y_test = Y[(groups > proportion_train_V + proportion_train_W)]
 
     return X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test
+
+
+def compute_bandwidth_values(X, quantiles_bandwidth):
+    """
+    Compute bandwidth values for X
+
+    Args:
+        - X (np.array) : Input data for X, regressor variable (locations of spots/cells in SVG detection)
+        - quantiles_bandwidth (list) : List of quantiles to compute bandwidth values for distance matrix of X
+
+    Returns:
+        - bandwidth_values (list): Bandwidth value to compute kernel on X
+    """
+    if type(quantiles_bandwidth) == float:
+        quantiles_bandwidth = [quantiles_bandwidth]
+    D_X = compute_distance_matrix(X,X)
+    bandwidth_values = np.quantile(D_X[(D_X > 0)], quantiles_bandwidth)
+    return bandwidth_values
 
 def compute_gram_matrices_from_train_test_split(
     X_train_V:np.array, Y_train_V:np.array, X_train_W:np.array,
