@@ -287,10 +287,11 @@ def compute_gram_matrix(
         X_1:np.array, X_2:np.array, kernel:str = 'gaussian', bandwidth:float = 1
         ) -> np.array:
     """ 
-    Compute gram_matrixmatrix from a distance matrix with respect to given kernel and bandwidth. If string doesn't match 'gaussian', 'distance', 'laplace' t
+    Compute gram_matrix between X_1 and X_2 with respect to given kernel and bandwidth.
 
     Args:
-        - distance_matrix (np.array) : Distance matrix
+        - X_1 (np.array) : Matrix of obserervations
+        - X_2 (np.array) : Matrix of obserervations
         - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace' 'student', 'gaussianZI', 'distanceZI', 'laplaceZI', 'studentZI'
         - bandwidth (float) : Bandwidth of kernel function
 
@@ -318,6 +319,9 @@ def compute_gram_matrix(
         prop_X_1_zero = (X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0]/X_1.shape[0]
         prop_X_2_zero = (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0]/X_2.shape[0]
         gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))*(1 - prop_X_1_zero)*(1 - prop_X_2_zero)*(1/np.sqrt(2)) + np.exp(-np.sum(X_2**2, axis = 1).reshape(1, -1)/(2*bandwidth**2))*(prop_X_1_zero)*(1 - prop_X_2_zero) + np.exp(-np.sum(X_1**2, axis = 1).reshape(-1, 1)/(2*bandwidth**2))*(1 - prop_X_1_zero)*(prop_X_2_zero) + np.sqrt(2*np.pi)*bandwidth*prop_X_1_zero*prop_X_2_zero
+
+    if kernel == 'laplaceZI':
+        print('laplaceZI not yet implemented')
 
 
     return gram_matrix
