@@ -14,7 +14,7 @@ def run_test(
         X, Y, 
         kernel_X : str = 'gaussian', kernel_Y : str = 'gaussian', 
         quantiles_bandwidth_X : list | float = 0.5, quantiles_bandwidth_Y : list | float = 0.5, 
-        projection_X : str = 'pcr', output_projections : bool = False, 
+        projection_X : str = 'pls', output_projections : bool = False, 
         truncation_X : int  = 4, truncation_e : int = 4,
         proportion_train_V : float = 0.3, proportion_train_W : float = 0.3
         ):
