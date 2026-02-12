@@ -316,13 +316,12 @@ def compute_gram_matrix(
 
 
     if kernel == 'gaussianZI':
-        prop_X_1_zero = (X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0]/X_1.shape[0]
-        prop_X_2_zero = (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0]/X_2.shape[0]
-        gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))*(1 - prop_X_1_zero)*(1 - prop_X_2_zero)*(1/np.sqrt(2)) + np.exp(-np.sum(X_2**2, axis = 1).reshape(1, -1)/(2*bandwidth**2))*(prop_X_1_zero)*(1 - prop_X_2_zero) + np.exp(-np.sum(X_1**2, axis = 1).reshape(-1, 1)/(2*bandwidth**2))*(1 - prop_X_1_zero)*(prop_X_2_zero) + np.sqrt(2*np.pi)*bandwidth*prop_X_1_zero*prop_X_2_zero
+        prop_zero = ((X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0] + (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0])/(X_1.shape[0] + X_2.shape[0])
+        gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))*(1 - prop_zero)**2 + np.sqrt(2)*(prop_zero)*(1 - prop_zero)*(np.exp(-np.sum(X_2**2, axis = 1).reshape(1, -1)/(2*bandwidth**2)) + np.exp(-np.sum(X_1**2, axis = 1).reshape(-1, 1)/(2*bandwidth**2))) + np.sqrt(4*np.pi)*bandwidth*prop_zero**2
 
     if kernel == 'laplaceZI':
-        print('laplaceZI not yet implemented')
-
+        prop_zero = ((X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0] + (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0])/(X_1.shape[0] + X_2.shape[0])
+        gram_matrix = (1/2)*bandwidth*(1-prop_zero)**2*np.exp(-np.sqrt(distance_matrix)/bandwidth) + (prop_zero)*(1 - prop_zero)*(np.exp(-np.sum(np.sqrt(X_2**2), axis = 1).reshape(1, -1)/(bandwidth)) + np.exp(-np.sum(np.sqrt(X_1**2), axis = 1).reshape(-1, 1)/(bandwidth))) + 2*bandwidth*prop_zero**2
 
     return gram_matrix
 
