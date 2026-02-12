@@ -321,7 +321,7 @@ def compute_gram_matrix(
 
     if kernel == 'laplaceZI':
         prop_zero = ((X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0] + (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0])/(X_1.shape[0] + X_2.shape[0])
-        gram_matrix = (1/2)*bandwidth*(1-prop_zero)**2*np.exp(-np.sqrt(distance_matrix)/bandwidth) + (prop_zero)*(1 - prop_zero)*(np.exp(-np.sum(np.sqrt(X_2**2), axis = 1).reshape(1, -1)/(bandwidth)) + np.exp(-np.sum(np.sqrt(X_1**2), axis = 1).reshape(-1, 1)/(bandwidth))) + 2*bandwidth*prop_zero**2
+        gram_matrix = (1/(2*bandwidth))*(1-prop_zero)**2*np.exp(-np.sqrt(distance_matrix)/bandwidth) + (prop_zero)*(1 - prop_zero)*(np.exp(-np.sum(np.sqrt(X_2**2), axis = 1).reshape(1, -1)/(bandwidth)) + np.exp(-np.sum(np.sqrt(X_1**2), axis = 1).reshape(-1, 1)/(bandwidth))) + 2*bandwidth*prop_zero**2
 
     return gram_matrix
 
