@@ -12,10 +12,10 @@ from knit.compute_statistic import compute_test_statistic_from_gram_matrices
 # Main function to run test
 def run_test(
         X, Y, 
-        kernel_X : str = 'gaussian', kernel_Y : str = 'gaussian', 
-        quantiles_bandwidth_X : list | float = 0.5, quantiles_bandwidth_Y : list | float = 0.5, 
+        kernel_X : str = 'laplace', kernel_Y : str = 'gaussian', 
+        quantiles_bandwidth_X : list | float = [0.05, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
-        truncation_X : int  = 4, truncation_e : int = 4,
+        truncation_X : int  = 2, truncation_e : int = 2,
         proportion_train_V : float = 0.3, proportion_train_W : float = 0.3
         ):
     """
