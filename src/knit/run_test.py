@@ -66,11 +66,16 @@ def run_test(
     X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y, proportion_train_V, proportion_train_W)
 
     # Compute bandwidth values
+
     if bandwidth_X_values is None:
         bandwidth_X_values = compute_bandwidth_values(X_train_V, quantiles_bandwidth_X)
+    elif type(bandwidth_X_values) == float:
+        bandwidth_X_values = [bandwidth_X_values]
 
     if bandwidth_Y_values is None:
         bandwidth_Y_values = compute_bandwidth_values(Y_train_W, quantiles_bandwidth_Y)
+    elif type(bandwidth_X_values) == float:
+        bandwidth_X_values = [bandwidth_X_values]
 
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
     test_stat_array = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values)))
