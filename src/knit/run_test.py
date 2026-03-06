@@ -16,7 +16,8 @@ def run_test(
         quantiles_bandwidth_X : list | float = [0.01, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
         truncation_X : int  = 2, truncation_e : int = 2,
-        proportion_train_V : float = 0.3, proportion_train_W : float = 0.3
+        proportion_train_V : float = 0.3, proportion_train_W : float = 0.3,
+        bandwidth_X_values : list | float = None, bandwidth_Y_values : list | float = None
         ):
     """
     Compute the test statistic for an independence test between a variable X and Y. 
@@ -34,13 +35,15 @@ def run_test(
         - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic
         - proportion_train_V (float) : Proportion of data to use for train set V
         - proportion_train_W (float) : Proportion of data to use for train set W        
+        - bandwidth_X_values (list) : List of bandwidths to use as bandwidth for kernel X
+        - bandwidth_Y_values (list) : List of bandwidths to use as bandwidth for kernel X
     
         
             
     Returns:
         - pval_agg (float) : p value aggregated over quantiles of bandwidth_X and bandwidth_Y 
         - max_test_stat (np.array) : maximum test statistic over quantiles of bandwidth_X and bandwidth_Y (for determining rank of gene in SVG detection when pval is 0)
-        - pval_array (np.array) : Array of p values for each quantile of bandwidth_X and bandwidth_Y
+        - pval_array (if output_projections == True) (np.array) : Array of p values for each quantile of bandwidth_X and bandwidth_Y
         - X_test (if output_projections == True) : X test set used to compute test statistic, each row of A/B coresponds to an observation/row of X test
         - Y_test (if output_projections == True) : Y test set used to compute test statistic, each row of A/B coresponds to an observation/row of Y test
         - A_ouput (if output_projections == True) (np.array) : Projection of embedding of X test set onto principal directions. Each column is projection in one direction.
@@ -63,8 +66,11 @@ def run_test(
     X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y, proportion_train_V, proportion_train_W)
 
     # Compute bandwidth values
-    bandwidth_X_values = compute_bandwidth_values(X_train_V, quantiles_bandwidth_X)
-    bandwidth_Y_values = compute_bandwidth_values(Y_train_W, quantiles_bandwidth_Y)
+    if bandwidth_X_values is None:
+        bandwidth_X_values = compute_bandwidth_values(X_train_V, quantiles_bandwidth_X)
+
+    if bandwidth_Y_values is None:
+        bandwidth_Y_values = compute_bandwidth_values(Y_train_W, quantiles_bandwidth_Y)
 
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
     test_stat_array = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values)))
@@ -124,7 +130,7 @@ def run_test(
     if output_projections:
         return pval_agg, max_test_stat, pval_array, X_test, Y_test, A_output, B_output
     else:
-        return pval_agg, max_test_stat, pval_array
+        return pval_agg, max_test_stat
 
 
 # Functions used to seperate steps of test
