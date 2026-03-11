@@ -80,6 +80,10 @@ def run_test(
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
     test_stat_array = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values)))
 
+    # Arrays to store outputs
+    A_output = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values), X_test.shape[0], truncation_X))
+    B_output = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values), X_test.shape[0], truncation_e))
+
     # Run test for each value of bandwidth_X and bandwidth_Y 
     i = 0
     for bandwidth_X in bandwidth_X_values:
@@ -116,9 +120,8 @@ def run_test(
 
             # If test stat is largest so far, store A and B for output
             if output_projections: 
-                if test_stat > np.max(test_stat_array):
-                    A_output = A
-                    B_output = B
+                A_output[i,j,:,:] = A
+                B_output[i,j,:,:] = B
 
             # Store test stat
             test_stat_array[i,j] = test_stat
@@ -335,4 +338,6 @@ def compute_gram_matrix(
         gram_matrix = (1/(2*bandwidth))*(1-prop_zero)**2*np.exp(-np.sqrt(distance_matrix)/bandwidth) + (prop_zero)*(1 - prop_zero)*(np.exp(-np.sum(np.sqrt(X_2**2), axis = 1).reshape(1, -1)/(bandwidth)) + np.exp(-np.sum(np.sqrt(X_1**2), axis = 1).reshape(-1, 1)/(bandwidth))) + 2*bandwidth*prop_zero**2
 
     return gram_matrix
+
+
 
