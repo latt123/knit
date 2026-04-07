@@ -130,7 +130,7 @@ def compute_B_W(
     # Compute matrix L^epsilon_W as defined in algorithm
     A_WV = centre_rows_and_columns(K_WV)@A_V
     P_WV = A_WV@np.linalg.inv(A_WV.T@A_WV)@A_WV.T
-    L_epsilon_W = (np.ones(n_W) - P_WV)@L_WW@(np.ones(n_W) - P_WV)
+    L_epsilon_W = (np.eye(n_W) - P_WV)@L_WW@(np.eye(n_W) - P_WV)
 
     # Compute B^W from eigenvectors of matrix L^epsilon as defined in algorithm
     vals, vecs = eigs((1/n_W)*centre_rows_and_columns(L_epsilon_W), truncation_e, v0 = np.ones(n_W), which = 'LR')
