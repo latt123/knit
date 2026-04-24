@@ -16,7 +16,7 @@ def run_test(
         quantiles_bandwidth_X : list | float = [0.01, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
         truncation_X : int  = 2, truncation_e : int = 2,
-        proportion_train : float = 0.3, index_train_set : None | list | np.array = None, centre_scale : bool = True,
+        proportion_train : float = 0.3, index_train_set : None | list = None, centre_scale : bool = True,
         ):
     """
     Compute the test statistic for an independence test between a variable X and Y. 
@@ -210,7 +210,7 @@ def compute_gram_matrix(
     distance_matrix = (np.diag(X_1@X_1.T).reshape(n_1, 1) + np.diag(X_2@X_2.T).reshape(1, n_2) - 2*X_1@X_2.T)
     
     # Compute bandwidth from quantiles of distance matrix
-    bandwidth = np.quantile(distance_matrix[(distance_matrix > 0)], quantile_bandwidth)
+    bandwidth = np.sqrt(np.quantile(distance_matrix[(distance_matrix > 0)], quantile_bandwidth))
 
     # Compute gram matrix
     if kernel == 'gaussian':
@@ -235,7 +235,7 @@ def compute_gram_matrix(
         prop_zero = ((X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0] + (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0])/(X_1.shape[0] + X_2.shape[0])
         gram_matrix = (1/(2*bandwidth))*(1-prop_zero)**2*np.exp(-np.sqrt(distance_matrix)/bandwidth) + (prop_zero)*(1 - prop_zero)*(np.exp(-np.sum(np.sqrt(X_2**2), axis = 1).reshape(1, -1)/(bandwidth)) + np.exp(-np.sum(np.sqrt(X_1**2), axis = 1).reshape(-1, 1)/(bandwidth))) + 2*bandwidth*prop_zero**2
 
-    if kernel.isin(['gaussian', 'distance', 'laplace', 'student', 'gaussianZI', 'laplaceZI']) == False:
+    if ['gaussian', 'distance', 'laplace', 'student', 'gaussianZI', 'laplaceZI'].count(kernel) == 0:
         print('WARNING: kernel function uknown, using distance matrix.')
         gram_matrix = distance_matrix/distance_matrix
 
