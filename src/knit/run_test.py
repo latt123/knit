@@ -16,7 +16,7 @@ def run_test(
         quantiles_bandwidth_X : list | float = [0.01, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
         truncation_X : int  = 2, truncation_e : int = 2,
-        proportion_train : float = 0.3, index_train_set : None | list = None, centre_scale : bool = True,
+        proportion_train : float = 0.3, index_train_set : None | list = None, centre_scale : bool = False,
         ):
     """
     Compute the test statistic for an independence test between a variable X and Y. 
