@@ -210,7 +210,7 @@ def compute_gram_matrix(
     distance_matrix = (np.diag(X_1@X_1.T).reshape(n_1, 1) + np.diag(X_2@X_2.T).reshape(1, n_2) - 2*X_1@X_2.T)
     
     # Compute bandwidth from quantiles of distance matrix
-    bandwidth = np.sqrt(np.quantile(distance_matrix[(distance_matrix > 0)], quantile_bandwidth)[0])
+    bandwidth = np.sqrt(np.quantile(distance_matrix[(distance_matrix > 0)], quantile_bandwidth))
 
     # Compute gram matrix
     if kernel == 'gaussian':
