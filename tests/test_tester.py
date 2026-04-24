@@ -63,3 +63,14 @@ def test_centre_rows_and_columns():
     A = centre_rows_and_columns(np.random.normal(size = (10, 10)))
     assert np.allclose(np.mean(A, axis = 1), np.zeros(10))
     assert np.allclose(np.mean(A, axis = 0), np.zeros(10))
+
+
+
+from knit.run_test import run_test
+
+def test_run_test():
+    X = np.random.normal(size = (300, 2))
+    Y = np.random.normal(size = (300, 1))
+    p, t = run_test(X, Y)
+    assert p <= 1
+    assert t > 0
