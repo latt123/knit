@@ -16,8 +16,7 @@ def run_test(
         quantiles_bandwidth_X : list | float = [0.01, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
         truncation_X : int  = 2, truncation_e : int = 2,
-        proportion_train_V : float = 0.3, proportion_train_W : float = 0.3,
-        bandwidth_X_values : list | float = None, bandwidth_Y_values : list | float = None
+        proportion_train : float = 0.3, index_train_set : None | list | np.array = None, centre_scale : bool = True,
         ):
     """
     Compute the test statistic for an independence test between a variable X and Y. 
@@ -33,10 +32,9 @@ def run_test(
         - output_projections (bool) : Whether to output the projections of X and Y
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic
         - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic
-        - proportion_train_V (float) : Proportion of data to use for train set V
-        - proportion_train_W (float) : Proportion of data to use for train set W        
-        - bandwidth_X_values (list) : List of bandwidths to use as bandwidth for kernel X
-        - bandwidth_Y_values (list) : List of bandwidths to use as bandwidth for kernel X
+        - proportion_train (float) : If train set index not provided, the proportion of data to use for train set
+        - index_train_set (list) : List of booelians to use as train set
+        - centre_scale (bool) : Whether to centre and scale X and Y
     
         
             
@@ -62,39 +60,54 @@ def run_test(
     if len(Y.shape) == 1:
         Y = Y.reshape(-1,1)
 
-    # Split X and Y into 2 train and test sets
-    X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y, proportion_train_V, proportion_train_W)
+    # Split train and test sets
+    if index_train_set is not None:
+        index_train_set = np.random.uniform(0, 1, X.shape[0]) < proportion_train
 
-    # Compute bandwidth values
+    if centre_scale:
+        X = (X - np.mean(X, axis = 0))/np.std( (X - np.mean(X, axis = 0)), axis = 0)
+        Y = (Y - np.mean(Y, axis = 0))/np.std( (Y - np.mean(Y, axis = 0)), axis = 0)
+       
 
-    if bandwidth_X_values is None:
-        bandwidth_X_values = compute_bandwidth_values(X_train_V, quantiles_bandwidth_X)
-    elif type(bandwidth_X_values) == float:
-        bandwidth_X_values = [bandwidth_X_values]
+    X_train = X[index_train_set,:]
+    Y_train = Y[index_train_set,:]
+    X_test = X[index_train_set == False,:]
+    Y_test = Y[index_train_set == False,:]
+    
 
-    if bandwidth_Y_values is None:
-        bandwidth_Y_values = compute_bandwidth_values(Y_train_W, quantiles_bandwidth_Y)
-    elif type(bandwidth_X_values) == float:
-        bandwidth_X_values = [bandwidth_X_values]
 
+
+    # Check format of quantiles_bandwidth
+    if type(quantiles_bandwidth_X) != list:
+        quantiles_bandwidth_X = [quantiles_bandwidth_X]
+
+    if type(quantiles_bandwidth_Y) != list: 
+        quantiles_bandwidth_Y = [quantiles_bandwidth_Y]
+
+
+    
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
-    test_stat_array = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values)))
+    test_stat_array = np.zeros((len(quantiles_bandwidth_Y), len(quantiles_bandwidth_Y)))
 
     # Arrays to store outputs
-    A_output = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values), X_test.shape[0], truncation_X))
-    B_output = np.zeros((len(bandwidth_X_values), len(bandwidth_Y_values), X_test.shape[0], truncation_e))
+    A_output = np.zeros((len(quantiles_bandwidth_X), len(quantiles_bandwidth_Y), X_test.shape[0], truncation_X))
+    B_output = np.zeros((len(quantiles_bandwidth_X), len(quantiles_bandwidth_Y), X_test.shape[0], truncation_e))
 
     # Run test for each value of bandwidth_X and bandwidth_Y 
     i = 0
-    for bandwidth_X in bandwidth_X_values:
+    for q_X in quantiles_bandwidth_X:
         j = 0
-        for bandwidth_Y in bandwidth_Y_values:
+        for q_Y in quantiles_bandwidth_Y:
             # Compute gram matrics in this case
-            K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_train_test_split(X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test, kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
+            K_X_train_train = compute_gram_matrix(X_train, X_train, kernel_X, q_X)  
+            K_X_test_train = compute_gram_matrix(X_test, X_train, kernel_X, q_X)
+            K_Y_train_train = compute_gram_matrix(Y_train, Y_train, kernel_Y, q_Y)
+            K_Y_test_test = compute_gram_matrix(Y_test, Y_test, kernel_Y, q_Y)
+
 
             try:
                 # Compute Test Stat and output projections
-                test_stat, A, B = compute_test_statistic_from_gram_matrices(K_VV, K_WV, L_WW, K_testV, L_testW, L_VV, projection_X, truncation_X, truncation_e)
+                test_stat, A, B = compute_test_statistic_from_gram_matrices(K_X_train_train, K_X_test_train, K_Y_train_train, K_Y_test_test, projection_X, truncation_X, truncation_e)
 
             # Continue if ArpackNoConvergence but continue for other value of bandwidth
             except ArpackError:
@@ -118,7 +131,6 @@ def run_test(
                 B = np.zeros((Y_test.shape[0], truncation_e))
                 continue
 
-            # If test stat is largest so far, store A and B for output
             if output_projections: 
                 A_output[i,j,:,:] = A
                 B_output[i,j,:,:] = B
@@ -141,109 +153,6 @@ def run_test(
         return pval_agg, max_test_stat
 
 
-# Functions used to seperate steps of test
-def split_train_test_sets(
-        X:np.array, Y:np.array,
-        proportion_train_V : float = 0.3, proportion_train_W : float = 0.3
-        ):
-    """
-    Split the paired data X and Y into 2 train sets and 1 test set. 
-
-    Args:
-        - X (np.array) : Input data for X, regressor variable (locations of spots/cells in SVG detection)
-        - Y (np.array) : Input data for Y, response variable (transcript counts in SVG detection)
-        - proportion_train_V (float) : Proportion of data to use for train set V
-        - proportion_train_W (float) : Proportion of data to use for train set W
-    
-    Returns:
-        - X_train_V (np.array) : Train set 'V' for X
-        - Y_train_V (np.array) : Train set 'V' for Y
-        - X_train_W (np.array) : Train set 'W' for X
-        - Y_train_W (np.array) : Train set 'W' for Y
-        - X_test (np.array) : Test set for X
-        - Y_test (np.array) : Test set for Y
-
-    """ 
-    # Compute number of oberservations and format input so also works for vectors
-    n = X.shape[0]
-    X = X.reshape(n, -1)   # so also works for X input that are vectors
-    Y = Y.reshape(n, -1)   # so also works for Y input that are vectors
-
-    # Generate n samples of uniform(0,1) to determine indices of the train and test sets
-    groups = np.random.uniform(size = n)
-
-    # Set train set V to obervations with groups less than proportion_train_V
-    X_train_V = X[groups < proportion_train_V]
-    Y_train_V = Y[groups < proportion_train_V]
-    
-    # Set train set W to obervations with groups greater than proportion_train_V and less than proportion_train_V + proportion_train_W
-    X_train_W = X[(groups > proportion_train_V)*(groups < proportion_train_V + proportion_train_W)]
-    Y_train_W = Y[(groups > proportion_train_V)*(groups < proportion_train_V + proportion_train_W)]
-    
-    # Set test set to be observations with groups greater than proportion_train_V + proportion_train_W
-    X_test = X[(groups > proportion_train_V + proportion_train_W)]
-    Y_test = Y[(groups > proportion_train_V + proportion_train_W)]
-
-    return X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test
-
-
-def compute_bandwidth_values(X, quantiles_bandwidth):
-    """
-    Compute bandwidth values for X
-
-    Args:
-        - X (np.array) : Input data for X, regressor variable (locations of spots/cells in SVG detection)
-        - quantiles_bandwidth (list) : List of quantiles to compute bandwidth values for distance matrix of X
-
-    Returns:
-        - bandwidth_values (list): Bandwidth value to compute kernel on X
-    """
-    if type(quantiles_bandwidth) == float:
-        quantiles_bandwidth = [quantiles_bandwidth]
-    D_X = compute_distance_matrix(X,X)
-    bandwidth_values = np.quantile(D_X[(D_X > 0)], quantiles_bandwidth)
-    return bandwidth_values
-
-def compute_gram_matrices_from_train_test_split(
-    X_train_V:np.array, Y_train_V:np.array, X_train_W:np.array,
-    Y_train_W:np.array, X_test:np.array, Y_test:np.array,
-    kernel_X:str = 'gaussian', kernel_Y:str = 'gaussian', 
-    bandwidth_X:float = 0.5, bandwidth_Y:float = 0.5
-    ): 
-    """
-    Compute gram matrices that will need to test statistic
-
-    Args:
-        - X_train_V (np.array) : X train set V
-        - Y_train_V (np.array) : Y train set V
-        - X_train_W (np.array) : X train set W
-        - Y_train_W (np.array) : Y train set W
-        - X_test (np.array) : X test set
-        - Y_test (np.array) : Y test set
-        - projection_X (str) : Projection method for X, either 'pcr' or 'pls'. If 'pls', also compute distance matrix for Y train set V
-        - kernel_X (str) : Kernel for X 
-        - kernel_Y (str) : Kernel for Y
-        - bandwidth_X (float) : Bandwidth for X
-        - bandwidth_Y (float) : Bandwidth for Y
-
-    Returns:
-        - K_VV (np.array) : Gram matrix between X train set V and X train set V using kernel X and bandwidth X
-        - K_WV (np.array) : Gram matrix between X train set W and X train set V
-        - K_testV (np.array) : Gram matrix between X test set and X train set V
-        - L_VV : Gram matrix between Y train V and Y train V (only if projection_X == 'pls'), None otherwise
-        - L_WW (np.array) : Gram matrix between Y train set W and Y train set W
-        - L_testW (np.array) : Gram matrix between Y test set and Y train set W
-    """
-
-    # Compute gram matrics in this case
-    K_VV = compute_gram_matrix(X_train_V, X_train_V, kernel_X, bandwidth_X)
-    K_WV = compute_gram_matrix(X_train_W, X_train_V, kernel_X, bandwidth_X)
-    L_WW = compute_gram_matrix(Y_train_W, Y_train_W, kernel_Y, bandwidth_Y)
-    K_testV = compute_gram_matrix(X_test, X_train_V, kernel_X, bandwidth_X)
-    L_testW = compute_gram_matrix(Y_test, Y_train_W, kernel_Y, bandwidth_Y) 
-    L_VV = compute_gram_matrix(Y_train_V, Y_train_V, kernel_Y, bandwidth_Y)
-
-    return K_VV, K_WV, K_testV, L_VV, L_WW, L_testW
 
 def compute_and_aggregate_pvalue_for_test_stat(
         test_stat_array:np.array, truncation_X:int, truncation_e:int
@@ -272,20 +181,25 @@ def compute_and_aggregate_pvalue_for_test_stat(
 
     return pval_agg, pval_array
 
-def compute_distance_matrix(
-        X_1:np.array, X_2:np.array
+
+def compute_gram_matrix(
+        X_1:np.array, X_2:np.array, kernel:str = 'gaussian', quantile_bandwidth:float = 0.5
         ) -> np.array:
-    """
-    Compute distance matrix between matrices of oberservations X_1 and X_2. Matrices must have same number of columns (dimension of oberservation.)
+    """ 
+    Compute gram_matrix between X_1 and X_2 with respect to given kernel and quantile for bandwidth bandwidth.
 
     Args:
-        - X_1 (np.array) : Matrix of oberservations
-        - X_2 (np.array) : Matrix of oberservations
-    
-    Returns:
-        - gram_matrix (np.array) : Distance matrix
-    
+        - X_1 (np.array) : Matrix of obserervations
+        - X_2 (np.array) : Matrix of obserervations
+        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace' 'student', 'gaussianZI', 'distanceZI', 'laplaceZI', 'studentZI'
+        - quantile_bandwidth (float) : Quantile of distance matrix to use as quantile of bandwidth
+
+    Returns:    
+        - gram_matrix(np.array) : Gram matrix
+
     """
+
+  
     # Compute number of oberservations and format input so also works for vectors
     n_1 = X_1.shape[0]
     n_2 = X_2.shape[0]
@@ -294,27 +208,11 @@ def compute_distance_matrix(
     
     # Compute distance matrix
     distance_matrix = (np.diag(X_1@X_1.T).reshape(n_1, 1) + np.diag(X_2@X_2.T).reshape(1, n_2) - 2*X_1@X_2.T)
+    
+    # Compute bandwidth from quantiles of distance matrix
+    bandwidth = np.quantile(distance_matrix[(distance_matrix > 0)], quantile_bandwidth)
 
-    return distance_matrix 
-
-def compute_gram_matrix(
-        X_1:np.array, X_2:np.array, kernel:str = 'gaussian', bandwidth:float = 1
-        ) -> np.array:
-    """ 
-    Compute gram_matrix between X_1 and X_2 with respect to given kernel and bandwidth.
-
-    Args:
-        - X_1 (np.array) : Matrix of obserervations
-        - X_2 (np.array) : Matrix of obserervations
-        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace' 'student', 'gaussianZI', 'distanceZI', 'laplaceZI', 'studentZI'
-        - bandwidth (float) : Bandwidth of kernel function
-
-    Returns:    
-        - gram_matrix(np.array) : Gram matrix
-
-    """
-
-    distance_matrix = compute_distance_matrix(X_1, X_2)
+    # Compute gram matrix
     if kernel == 'gaussian':
         gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))   
 
@@ -336,6 +234,10 @@ def compute_gram_matrix(
     if kernel == 'laplaceZI':
         prop_zero = ((X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0] + (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0])/(X_1.shape[0] + X_2.shape[0])
         gram_matrix = (1/(2*bandwidth))*(1-prop_zero)**2*np.exp(-np.sqrt(distance_matrix)/bandwidth) + (prop_zero)*(1 - prop_zero)*(np.exp(-np.sum(np.sqrt(X_2**2), axis = 1).reshape(1, -1)/(bandwidth)) + np.exp(-np.sum(np.sqrt(X_1**2), axis = 1).reshape(-1, 1)/(bandwidth))) + 2*bandwidth*prop_zero**2
+
+    if kernel.isin(['gaussian', 'distance', 'laplace', 'student', 'gaussianZI', 'laplaceZI']) == False:
+        print('WARNING: kernel function uknown, using distance matrix.')
+        gram_matrix = distance_matrix/distance_matrix
 
     return gram_matrix
 

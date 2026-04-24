@@ -1,25 +1,22 @@
-## Functions to determine statistic for independence test
+## Functions to Compute statistic for independence test
 import numpy as np
 from scipy.sparse.linalg import eigs
 
 
 def compute_test_statistic_from_gram_matrices(
-        K_VV:np.array, K_WV:np.array,
-        L_WW:np.array, K_testV:np.array, L_testW:np.array, 
-        L_VV, projection_X:str, 
-        truncation_X:int, truncation_e:int
+        K_X_train_train:np.array, K_X_test_train:np.array,
+        K_Y_train_train:np.array, K_Y_test_test:np.array, 
+        projection_X:str, truncation_X:int, truncation_e:int
         ) -> float:
     """
     Compute test statistic from gram matrices
 
     Args:
-        - K_VV (np.array) : Gram matrix between X train set V and X train set V
-        - K_WV (np.array) : Gram matrix between X train set W and Y train set V
-        - L_WW (np.array) : Gram matrix between Y train set W and Y train set W
-        - K_testV (np.array) : Gram matrix between X test set and X train set V
-        - L_testW (np.array) : Gram matrix between Y test set and Y train set W
+        - K_X_train_train (np.array) : Gram matrix between X train set and X train set
+        - K_X_test_train (np.array) : Gram matrix between X test set and X train set
+        - K_Y_train_train : Gram matrix between Y train set and Y train set, to be used in projection_X = 'pls', otherwise None
+        - K_Y_test_test : Gram matrix between Y test set 
         - projection_X (str) : Projection method for X. Options: 'pcr', 'pls'
-        - L_VV : Gram matrix between Y train set V and Y train set V, to be used in projection_X = 'pls', otherwise None
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic
         - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic
 
@@ -31,25 +28,37 @@ def compute_test_statistic_from_gram_matrices(
     
     
     """
-    # Determine A^V, matrix as defined in algorithm in paper
-    A_V = compute_A_V(K_VV, L_VV, projection_X, truncation_X)
+    # Compute A tilde - matrix such that f^YX_s = sum_i^n A_tilde_is embX(X_i) for f^YX eigenvalue of Sigma^XY Sigma^YX
+    # Computed only on train sets
+    A_tilde = compute_A_tilde(K_X_train_train, K_Y_train_train, projection_X, truncation_X)
 
-    # Determine B^W, matrix as defined in algorithm in paper
-    B_W = compute_B_W(A_V, K_WV, L_WW, truncation_e)
+    # Compute A - matrix such that A_is = < embX (X_i), f^YX_s >
+    A = centre_rows_and_columns(K_X_test_train)@A_tilde
 
-    # Derermine A and B, matrices as defined in algorithm in paper
-    A = centre_rows_and_columns(K_testV)@A_V
-    B = centre_rows_and_columns(L_testW)@B_W
+    # Compute P_X 
+    P_X = A@np.linalg.inv(A.T@A)@A.T
 
-    # Determine P_V and P^epsilon, matrices in algorithm in paper
-    n_test = K_testV.shape[0]
-    P_V = A@np.linalg.inv(A.T@A)@A.T
-    P_E = B @ np.linalg.inv(B.T@(np.eye(n_test) - P_V)@B) @ B.T
+    # Compute matrix of residues
+    n_test =  K_X_test_train.shape[0]
+    L_epsilon = (1/n_test)*centre_rows_and_columns((np.eye(n_test) - P_X)@K_Y_test_test@(np.eye(n_test) - P_X))
+    norm_epsilon = np.sum(np.diag(L_epsilon))
 
-    # Determine Test Stat
-    test_stat = n_test*np.trace(P_V@P_E) 
+    # Compute B_tilde - matrix such that f^{epsilon}_t = sum_i^n B_tilde_it embY(Y_i) for f^{epsilon} eigenvalue of Sigma^{epsilon}
+    vals, vecs = eigs(L_epsilon, truncation_e, v0 = np.ones(n_test), which = 'LR')
+    B_tilde = vecs.real
+    B_tilde= B_tilde/np.sqrt(np.diag(B_tilde.T@centre_rows_and_columns(K_Y_test_test)@B_tilde).reshape(1, -1))
 
-    return test_stat, A, B
+    # Compute B, matrix such that B_it = < embY(Y_i), f^{epsilon}_t >
+    B = centre_rows_and_columns(K_Y_test_test)@B_tilde 
+
+    # Compute P_e
+    diag_inv_epsilon = np.diag(vals.real**(-1))
+    P_e = (1/n_test)*B@diag_inv_epsilon@B.T
+
+    # Compute Test Stat
+    test_stat = n_test*np.trace(P_X@P_e) 
+
+    return test_stat, norm_epsilon, A, B
 
 
 
@@ -73,70 +82,35 @@ def centre_rows_and_columns(A:np.array) -> np.array:
     return A
 
 
-def compute_A_V(
-        K_VV:np.array, L_VV,
+def compute_A_tilde(
+        K_X_train_train: np.array, K_Y_train_train,
         projection_X:str, truncation_X:int,
         ) -> np.array:    
     """
     Compute matrix A^V as define in algorithm in paper
 
     Args:
-        - K_VV (np.array) : Gram matrix between X train set V and X train set V
-        - L_VV:Gram matrix between Y train set V and Y train set V, to be used in projection_X = 'pls', Otherwise None
+        - K_X_train_train,(np.array) : Gram matrix between X train set and X train set
+        - K_Y_train_train:Gram matrix between Y train set and Y train set, to be used in projection_X = 'pls', Otherwise None
         - projection_X (str) : Projection method for X. Either 'pcr', 'pls'
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic. Will be the number of columns of A^V.
 
     Returns:
-        - A_V (np.array) : Matrix A^V as defined in algorithm with number of columns equal to truncation_X
+        - A_tilde (np.array) : Matrix A^V as defined in algorithm with number of columns equal to truncation_X
     """
 
-    # Compute size of train set V
-    n_V = K_VV.shape[0]
+    # Compute size of train set
+    n_train = K_X_train_train.shape[0]
 
-    # Compute A^V as determined by projeciton X from eigenvectors of gram matrices as defined in algorithm
+    # Compute A^V as Computed by projeciton X from eigenvectors of gram matrices as defined in algorithm
     if projection_X == 'pcr':
-        vals, vecs = eigs(1/n_V*centre_rows_and_columns(K_VV), truncation_X, v0 = np.ones(n_V), which = 'LR')
+        vals, vecs = eigs(1/n_train*centre_rows_and_columns(K_X_train_train), truncation_X, v0 = np.ones(n_train), which = 'LR')
     
     if projection_X == 'pls':
-        vals, vecs = eigs((1/n_V**2)*centre_rows_and_columns(L_VV)@centre_rows_and_columns(K_VV), truncation_X, v0 = np.ones(n_V), which = 'LR')
-    A_V = vecs.real
+        vals, vecs = eigs((1/n_train**2)*centre_rows_and_columns(K_Y_train_train)@centre_rows_and_columns(K_X_train_train), truncation_X, v0 = np.ones(n_train), which = 'LR')
+    A_tilde = vecs.real
 
     # Normalise Columns A^V
-    A_V = A_V/np.sqrt(np.diag((A_V.T@centre_rows_and_columns(K_VV)@A_V)).reshape(1, -1)) # Normalise so eigenfunctions are unit
+    A_tilde = A_tilde/np.sqrt(np.diag((A_tilde.T@centre_rows_and_columns(K_X_train_train)@A_tilde)).reshape(1, -1)) # Normalise so eigenfunctions are unit
 
-    return A_V
-
-
-def compute_B_W(
-        A_V:np.array, K_WV:np.array, L_WW:np.array, truncation_e:int
-        ) -> np.array:
-    """
-    Compute matrix B^W as defined in algorithm in paper
-
-    Args: 
-        - A_V (np.array) : Matrix A^V as defined in algorithm with number of columns equal to truncation_X, obtained from function compute_A_V
-        - K_WV (np.array) : Gram matrix between X train set W and X train set V
-        - L_WW (np.array) : Gram matrix between Y train set W and Y train set W
-        - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic. Will be the number of columns of B^W.
-
-    Returns:
-        - B_W (np.array) : Matrix B^W as defined in algorithm with number of columns equal to truncation_e
-
-    """
-
-    # Compute size of train set W
-    n_W = L_WW.shape[0]
-
-    # Compute matrix L^epsilon_W as defined in algorithm
-    A_WV = centre_rows_and_columns(K_WV)@A_V
-    P_WV = A_WV@np.linalg.inv(A_WV.T@A_WV)@A_WV.T
-    L_epsilon_W = (np.eye(n_W) - P_WV)@L_WW@(np.eye(n_W) - P_WV)
-
-    # Compute B^W from eigenvectors of matrix L^epsilon as defined in algorithm
-    vals, vecs = eigs((1/n_W)*centre_rows_and_columns(L_epsilon_W), truncation_e, v0 = np.ones(n_W), which = 'LR')
-    B_W = vecs.real
-
-    # Normalise Columns B^W
-    B_W = B_W/np.sqrt(np.diag(B_W.T@centre_rows_and_columns(L_WW)@B_W).reshape(1, -1))
-
-    return B_W
+    return A_tilde
