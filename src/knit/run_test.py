@@ -60,14 +60,16 @@ def run_test(
     if len(Y.shape) == 1:
         Y = Y.reshape(-1,1)
 
-    # Split train and test sets
-    if index_train_set is not None:
-        index_train_set = np.random.uniform(0, 1, X.shape[0]) < proportion_train
-
+    # Centre and scale
     if centre_scale:
         X = (X - np.mean(X, axis = 0))/np.std( (X - np.mean(X, axis = 0)), axis = 0)
         Y = (Y - np.mean(Y, axis = 0))/np.std( (Y - np.mean(Y, axis = 0)), axis = 0)
        
+
+    # Split train and test sets
+    if index_train_set is None:
+        index_train_set = np.random.uniform(0, 1, X.shape[0]) < proportion_train
+
 
     X_train = X[index_train_set,:]
     Y_train = Y[index_train_set,:]
