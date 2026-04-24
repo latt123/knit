@@ -2,57 +2,6 @@ import numpy as np
 from scipy.stats import chi2
 
 
-# From run_test.py - Test functions used to seperate steps of test
-from knit.run_test import split_train_test_sets
-def test_split_train_test_sets():
-    # Set X and Y as arrays of ones and apply function
-    X = np.ones((1000, 2))
-    Y = np.ones((X.shape[0], 1))
-    X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y)      
-    
-    # Test whether all observations are in one the the sets
-    assert X_train_V.shape[0] + X_train_W.shape[0] + X_test.shape[0] == X.shape[0]
-    assert Y_train_V.shape[0] + Y_train_W.shape[0] + Y_test.shape[0] == Y.shape[0]
-
-from knit.run_test import compute_gram_matrices_from_train_test_split
-def test_compute_gram_matrices_from_train_test_split():
-    # Create the test and train sets needed to run the function from X and Y randomly generated
-    X = np.random.uniform(-1 ,1, size = (1000,2))
-    Y = np.random.normal(0, 1, size = (X.shape[0], 1))
-    X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test = split_train_test_sets(X, Y)      
-
-    kernel_X = 'gaussian'
-    kernel_Y = 'distance'
-    bandwidth_X = 1
-    bandwidth_Y = 1
-
-
-    # Run the funciton on these train sets
-    K_VV, K_WV, K_testV, L_VV, L_WW, L_testW = compute_gram_matrices_from_train_test_split(X_train_V, Y_train_V, X_train_W, Y_train_W, X_test, Y_test, kernel_X, kernel_Y, bandwidth_X, bandwidth_Y)
-
-
-    # Test one element of each gram matrix with gaussian kernel
-    np.testing.assert_approx_equal(K_VV[20,30], np.exp(-np.sum((X_train_V[20,:] - X_train_V[30,:])**2)/2*bandwidth_X**2))
-    np.testing.assert_approx_equal(K_WV[43,27], np.exp(-np.sum((X_train_W[43,:] - X_train_V[27,:])**2)/2*bandwidth_X**2))
-    np.testing.assert_approx_equal(K_testV[81,19], np.exp(-np.sum((X_test[81,:] - X_train_V[19,:])**2)/2*bandwidth_X**2))
-
-    # Test one element of each gram matrix with distance kernel
-    np.testing.assert_approx_equal(L_WW[100,3], np.sum((Y_train_W[100,:] - Y_train_W[3,:])**2)/bandwidth_Y)
-    np.testing.assert_approx_equal(L_WW[100,3], np.sum((Y_train_W[100,:] - Y_train_W[3,:])**2)/bandwidth_Y)
-    np.testing.assert_approx_equal(L_testW[99,1], np.sum((Y_test[99,:] - Y_train_W[1,:])**2)/bandwidth_Y)
-
-
-
-from knit.run_test import compute_bandwidth_values
-def test_compute_bandwidth_values():
-    X = np.random.uniform(-1 ,1, size = (1000,2))
-    quantiles_bandwidth = 0.5
-    bandwidth_values = compute_bandwidth_values(X, quantiles_bandwidth)
-    assert len(bandwidth_values) == 1
-
-    quantiles_bandwidth = [0.25, 0.5, 0.75]
-    bandwidth_values = compute_bandwidth_values(X, quantiles_bandwidth)
-    assert len(bandwidth_values) == 3
 
 
 from knit.run_test import compute_and_aggregate_pvalue_for_test_stat
@@ -69,29 +18,8 @@ def test_compute_and_aggregate_pvalue_for_test_stat():
     assert np.min((np.min(pval_array)*pval_array.shape[0]*pval_array.shape[1], 1)) == pval_agg
 
     # Check a single pval has been calculated correctly
-    assert pval_array[2,3] == 1 - chi2.cdf(test_stat_array[2,3], df = truncation_X*truncation_e)
+    assert pval_array[2,3] == chi2.sf(test_stat_array[2,3], df = truncation_X*truncation_e)
 
-
-from knit.run_test import compute_distance_matrix
-def test_compute_distance_matrix():
-    n_1 = 100
-    n_2 = 300
-    d = 3
-
-    X_1 = np.random.uniform(size = (n_1, d))
-    X_2 = np.random.normal(size = (n_2, d))
-
-    # Create the distance matrix using the function
-    distance_matrix = compute_distance_matrix(X_1, X_2)
-
-    # Create the distance matrix using a loop
-    distance_matrix_loop = np.zeros((n_1, n_2)) 
-    for i in range(n_1):
-        for j in range(n_2):
-            distance_matrix_loop[i,j] = np.sum((X_1[i,:] - X_2[j,:])**2)
-
-    # Check that the two distance matrices are the same
-    np.testing.assert_allclose(distance_matrix, distance_matrix_loop)
 
 
 from knit.run_test import compute_gram_matrix
@@ -104,16 +32,23 @@ def test_compute_gram_matrix():
     X_2 = np.random.normal(size = (n_2, d))
 
     kernel_X = 'gaussian'
-    bandwidth_X = 1
+    q_X = 0.5
 
     # Create the gram matrix using the function
-    gram_matrix = compute_gram_matrix(X_1, X_2, kernel_X, bandwidth_X)
+    gram_matrix = compute_gram_matrix(X_1, X_2, kernel_X, q_X)
 
     # Create the distance matrix using a loop
+    distance_matrix = np.zeros((n_1, n_2))
+    for i in range(n_1):    
+        for j in range(n_2):
+            distance_matrix[i,j] = np.sum((X_1[i,:] - X_2[j,:])**2)
+    bandwidth = np.sqrt(np.quantile(distance_matrix[(distance_matrix > 0)], q_X))
+
+    # # Create the gram matrix using a loop
     gram_matrix_loop = np.zeros((n_1, n_2)) 
     for i in range(n_1):
         for j in range(n_2):
-            gram_matrix_loop[i,j] = np.exp(-np.sum((X_1[i,:] - X_2[j,:])**2)/2*bandwidth_X**2)
+            gram_matrix_loop[i,j] = np.exp(-distance_matrix[i,j]/(2*bandwidth**2))
 
     # Check that the two distance matrices are the same
     np.testing.assert_allclose(gram_matrix, gram_matrix_loop)
