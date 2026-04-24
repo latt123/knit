@@ -107,7 +107,7 @@ def run_test(
 
             try:
                 # Compute Test Stat and output projections
-                test_stat, A, B = compute_test_statistic_from_gram_matrices(K_X_train_train, K_X_test_train, K_Y_train_train, K_Y_test_test, projection_X, truncation_X, truncation_e)
+                test_stat, norm_epsilon, A, B = compute_test_statistic_from_gram_matrices(K_X_train_train, K_X_test_train, K_Y_train_train, K_Y_test_test, projection_X, truncation_X, truncation_e)
 
             # Continue if ArpackNoConvergence but continue for other value of bandwidth
             except ArpackError:
@@ -148,7 +148,7 @@ def run_test(
     max_test_stat = np.max(test_stat_array)
         
     if output_projections:
-        return pval_agg, max_test_stat, pval_array, X_test, Y_test, A_output, B_output
+        return pval_agg, max_test_stat, pval_array, X_test, Y_test, A_output, B_output, norm_epsilon
     else:
         return pval_agg, max_test_stat
 
