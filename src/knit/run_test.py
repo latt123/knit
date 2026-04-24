@@ -89,7 +89,7 @@ def run_test(
 
     
     # Arrays to stock test statistic for each value of bandwidth_X and bandwidth_Y
-    test_stat_array = np.zeros((len(quantiles_bandwidth_Y), len(quantiles_bandwidth_Y)))
+    test_stat_array = np.zeros((len(quantiles_bandwidth_X), len(quantiles_bandwidth_Y)))
 
     # Arrays to store outputs
     A_output = np.zeros((len(quantiles_bandwidth_X), len(quantiles_bandwidth_Y), X_test.shape[0], truncation_X))
