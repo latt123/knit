@@ -228,6 +228,20 @@ def compute_gram_matrix(
         gram_matrix = 1/(1 + distance_matrix/(bandwidth**2))
 
 
+    if kernel == 'cosine':
+        # using the same definition as in sparkX
+        q1 = np.sqrt(np.quantile(X_1**2, axis = 0, q = quantile_bandwidth))
+        q2 = np.sqrt(np.quantile(X_2**2, axis = 0, q = quantile_bandwidth))
+        cos_X1 = np.cos(2*np.pi*X_1/q1)
+        cos_X2 = np.cos(2*np.pi*X_2/q2)
+        gram_matrix = cos_X1@cos_X2.T
+
+
+    if kernel == 'linear':
+        q1 = np.sqrt(np.quantile(X_1**2, axis = 0, q = quantile_bandwidth))
+        q2 = np.sqrt(np.quantile(X_2**2, axis = 0, q = quantile_bandwidth))
+        gram_matrix = (X_1/q1)@(X_2/q2).T
+
 
     if kernel == 'gaussianZI':
         prop_zero = ((X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0] + (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0])/(X_1.shape[0] + X_2.shape[0])
