@@ -193,7 +193,7 @@ def compute_gram_matrix(
     Args:
         - X_1 (np.array) : Matrix of obserervations
         - X_2 (np.array) : Matrix of obserervations
-        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'distance', 'laplace' 'student', 'gaussianZI', 'distanceZI', 'laplaceZI', 'studentZI'
+        - kernel (str) : Kernel function or name of kernel function. Options for name: 'gaussian', 'cosine', 'distance', 'laplace' 'student', 'gaussianZI', 'distanceZI', 'laplaceZI', 'studentZI'
         - quantile_bandwidth (float) : Quantile of distance matrix to use as quantile of bandwidth
 
     Returns:    
@@ -251,9 +251,9 @@ def compute_gram_matrix(
         prop_zero = ((X_1[np.sum(X_1**2, axis = 1) == 0]).shape[0] + (X_2[np.sum(X_2**2, axis = 1) == 0]).shape[0])/(X_1.shape[0] + X_2.shape[0])
         gram_matrix = (1/(2*bandwidth))*(1-prop_zero)**2*np.exp(-np.sqrt(distance_matrix)/bandwidth) + (prop_zero)*(1 - prop_zero)*(np.exp(-np.sum(np.sqrt(X_2**2), axis = 1).reshape(1, -1)/(bandwidth)) + np.exp(-np.sum(np.sqrt(X_1**2), axis = 1).reshape(-1, 1)/(bandwidth))) + 2*bandwidth*prop_zero**2
 
-    if ['gaussian', 'distance', 'laplace', 'student', 'gaussianZI', 'laplaceZI'].count(kernel) == 0:
+    if ['gaussian', 'distance', 'laplace', 'student', 'gaussianZI', 'laplaceZI', 'cosine', 'linear'].count(kernel) == 0:
         print('WARNING: kernel function uknown, using distance matrix.')
-        gram_matrix = distance_matrix/distance_matrix
+        gram_matrix = distance_matrix
 
     return gram_matrix
 
