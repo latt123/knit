@@ -41,7 +41,6 @@ def compute_test_statistic_from_gram_matrices(
     # Compute matrix of residues
     n_test =  K_X_test_train.shape[0]
     L_epsilon = (1/n_test)*centre_rows_and_columns((np.eye(n_test) - P_X)@K_Y_test_test@(np.eye(n_test) - P_X))
-    norm_epsilon = np.sum(np.diag(L_epsilon))
 
     # Compute B_tilde - matrix such that f^{epsilon}_t = sum_i^n B_tilde_it embY(Y_i) for f^{epsilon} eigenvalue of Sigma^{epsilon}
     vals, vecs = eigs(L_epsilon, truncation_e, v0 = np.ones(n_test), which = 'LR')
@@ -58,7 +57,7 @@ def compute_test_statistic_from_gram_matrices(
     # Compute Test Stat
     test_stat = n_test*np.trace(P_X@P_e) 
 
-    return test_stat, norm_epsilon, A, B
+    return test_stat, A, B
 
 
 
@@ -87,11 +86,11 @@ def compute_A_tilde(
         projection_X:str, truncation_X:int,
         ) -> np.array:    
     """
-    Compute matrix A^V as define in algorithm in paper
+    Compute matrix A^V as define in algorithm in paper. The coefficents such that f_s = sum_i^n A^V_is embX(X_i)
 
     Args:
-        - K_X_train_train,(np.array) : Gram matrix between X train set and X train set
-        - K_Y_train_train:Gram matrix between Y train set and Y train set, to be used in projection_X = 'pls', Otherwise None
+        - K_X_train_train (np.array) : Gram matrix between X train set and X train set
+        - K_Y_train_train (np.array) : Gram matrix between Y train set and Y train set, to be used in projection_X = 'pls', Otherwise None
         - projection_X (str) : Projection method for X. Either 'pcr', 'pls'
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic. Will be the number of columns of A^V.
 

@@ -16,7 +16,7 @@ def run_test(
         quantiles_bandwidth_X : list | float = [0.01, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
         truncation_X : int  = 2, truncation_e : int = 2,
-        proportion_train : float = 0.3, index_train_set : None | list = None, centre_scale : bool = False, max_error_count = 5
+        proportion_train : float = 0.3, index_train_set : None | list = None, centre_scale : bool = False
         ):
     """
     Compute the test statistic for an independence test between a variable X and Y. 
@@ -46,7 +46,6 @@ def run_test(
         - Y_test (if output_projections == True) : Y test set used to compute test statistic, each row of A/B coresponds to an observation/row of Y test
         - A_ouput (if output_projections == True) (np.array) : Projection of embedding of X test set onto principal directions. Each column is projection in one direction.
         - B_output (if output_projections == True) (np.array) : Projection of embedding of Y test set onto principal directions. Each column is projection in one direction.   
-        - norm_epsilon
         
 
     """
@@ -108,7 +107,7 @@ def run_test(
 
             try:
                 # Compute Test Stat and output projections
-                test_stat, norm_epsilon, A, B = compute_test_statistic_from_gram_matrices(K_X_train_train, K_X_test_train, K_Y_train_train, K_Y_test_test, projection_X, truncation_X, truncation_e)
+                test_stat, A, B = compute_test_statistic_from_gram_matrices(K_X_train_train, K_X_test_train, K_Y_train_train, K_Y_test_test, projection_X, truncation_X, truncation_e)
 
             # Continue if ArpackNoConvergence but continue for other value of bandwidth
             except ArpackError:
@@ -149,7 +148,7 @@ def run_test(
     max_test_stat = np.max(test_stat_array)
         
     if output_projections:
-        return pval_agg, max_test_stat, pval_array, X_test, Y_test, A_output, B_output, norm_epsilon
+        return pval_agg, max_test_stat, pval_array, X_test, Y_test, A_output, B_output
     else:
         return pval_agg, max_test_stat
 
