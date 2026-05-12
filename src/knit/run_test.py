@@ -217,7 +217,11 @@ def compute_gram_matrix(
         gram_matrix = np.exp(-distance_matrix/(2*bandwidth**2))   
 
     if kernel == 'laplace':
-        gram_matrix = np.exp(-np.sqrt(distance_matrix)/bandwidth)
+        distance_matrix = np.zeros((n_1, n_2))
+        for i in range(n_1):
+            for j in range(n_2):
+                distance_matrix[i,j] = np.sum(np.abs(X_1[i,:] - X_2[j,:]))
+        gram_matrix = np.exp(-distance_matrix/bandwidth)
 
     if kernel == 'distance':
         gram_matrix = distance_matrix/bandwidth
