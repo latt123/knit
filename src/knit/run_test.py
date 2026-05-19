@@ -31,7 +31,7 @@ def run_test(
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
         - output_projections (bool) : Whether to output the projections of X and Y
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic
-        - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic. If number of unique values in Y is strictly less than truncation_e then use truncation_e = unique values of Y minus  1
+        - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic. If number of unique values in Y test is strictly less than truncation_e then use truncation_e = unique values of Y minus  1
         - proportion_train (float) : If train set index not provided, the proportion of data to use for train set
         - index_train_set (list) : List of booelians to use as train set
         - centre_scale (bool) : Whether to centre and scale X and Y
@@ -61,11 +61,6 @@ def run_test(
 
 
 
-    # Check number of unique values in Y. If too low then will have issues with truncation.
-    if len(np.unique(Y, axis = 0)) <= truncation_e:
-        truncation_e = len(np.unique(Y, axis = 0)) - 1
-        # print(f"Number of unique values in Y is {len(np.unique(Y, axis = 0))}. Truncation_e set to {truncation_e}")
- 
     # Centre and scale
     if centre_scale:
         X = (X - np.mean(X, axis = 0))/np.std( (X - np.mean(X, axis = 0)), axis = 0)
@@ -83,6 +78,11 @@ def run_test(
     Y_test = Y[index_train_set == False,:]
     
 
+    # Check number of unique values in Y. If too low then will have issues with truncation.
+    if len(np.unique(Y_test, axis = 0)) <= truncation_e:
+        truncation_e = len(np.unique(Y_test, axis = 0)) - 1
+        # print(f"Number of unique values in Y is {len(np.unique(Y, axis = 0))}. Truncation_e set to {truncation_e}")
+ 
 
 
     # Check format of quantiles_bandwidth
