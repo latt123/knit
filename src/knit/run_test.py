@@ -31,7 +31,7 @@ def run_test(
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
         - output_projections (bool) : Whether to output the projections of X and Y
         - truncation_X (int) : Number of directions on which to project the embedding of X to compute the test statistic
-        - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic
+        - truncation_e (int) : Number of directions on which to project the embedding of residual to compute the test statistic. If number of unique values in Y is strictly less than truncation_e then use truncation_e = unique values of Y minus  1
         - proportion_train (float) : If train set index not provided, the proportion of data to use for train set
         - index_train_set (list) : List of booelians to use as train set
         - centre_scale (bool) : Whether to centre and scale X and Y
