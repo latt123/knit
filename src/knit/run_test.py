@@ -64,6 +64,7 @@ def run_test(
     # Check number of unique values in Y. If too low then will have issues with truncation.
     if len(np.unique(Y, axis = 0)) < truncation_e:
         truncation_e = len(np.unique(Y, axis = 0)) - 1
+        print(f"Number of unique values in Y is {len(np.unique(Y, axis = 0))}. Truncation_e set to {truncation_e}")
  
     # Centre and scale
     if centre_scale:
