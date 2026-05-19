@@ -74,3 +74,11 @@ def test_run_test():
     p, t = run_test(X, Y, kernel_X='laplace')
     assert p <= 1
     assert t > 0
+
+
+def test_run_test():
+    X = np.random.normal(size = (300, 2))
+    Y = (np.random.normal(size = (300, 1)) < 0.1)*1
+    p, t = run_test(X, Y)
+    assert p <= 1
+    assert t < 10

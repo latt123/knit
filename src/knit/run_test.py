@@ -59,6 +59,12 @@ def run_test(
     if len(Y.shape) == 1:
         Y = Y.reshape(-1,1)
 
+
+
+    # Check number of unique values in Y. If too low then will have issues with truncation.
+    if len(np.unique(Y, axis = 0)) < truncation_e:
+        truncation_e = len(np.unique(Y, axis = 0)) - 1
+ 
     # Centre and scale
     if centre_scale:
         X = (X - np.mean(X, axis = 0))/np.std( (X - np.mean(X, axis = 0)), axis = 0)
