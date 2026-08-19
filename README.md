@@ -23,10 +23,9 @@ Install from GitHub:
 $ pip install git+https://gitbio.ens-lyon.fr/lattwood/knit
 ```
 
-## Usage
+## Usage
 
 See tutorial ([Tutorial](tutorial.ipynb))
-
 <!-- 
 ## Note for developers
 Package not finished yet?  -->
