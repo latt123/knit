@@ -1,6 +1,6 @@
 # Kernel Normalised Independence Test (knit)
 
-The {knit} python package provides an implementation of the Kernel Normalised Independence Test Framework. 
+The `{knit}` python package provides an implementation of the Kernel Normalised Independence Test Framework. 
 
 <!-- See **paper** for more details about the method. -->
 
