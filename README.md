@@ -7,8 +7,7 @@ The {knit} python package provides an implementation of the Kernel Normalised In
 ## Authorship and licence
 
 This package is developed by:
-- Lucy Attwood
-<!-- ([link]) -->
+- Lucy Attwood <!-- ([link]) -->
 - Franck Picard
   ([link](https://franckpicard.github.io/)\|[ORCID](https://orcid.org/0000-0001-8084-5481))
 - Bertrand Michel
