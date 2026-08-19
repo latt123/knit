@@ -11,7 +11,7 @@ from knit.compute_statistic import compute_test_statistic_from_gram_matrices
 
 # Main function to run test
 def run_test(
-        X, Y, 
+        X : np.array, Y : np.array, 
         kernel_X : str = 'laplace', kernel_Y : str = 'gaussian', 
         quantiles_bandwidth_X : list | float = [0.01, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
