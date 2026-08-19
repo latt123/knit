@@ -16,7 +16,7 @@ def run_test(
         quantiles_bandwidth_X : list | float = [0.01, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
         truncation_X : int  = 2, truncation_e : int = 4,
-        proportion_train : float = 0.3, index_train_set : None | list = None, centre_scale : bool = False
+        proportion_train : float = 0.3, index_train_set : None | list | np.array = None, centre_scale : bool = False
         ):
     """
     Compute the test statistic for an independence test between a variable X and Y. 
@@ -24,8 +24,8 @@ def run_test(
     Args:
         - X (np.array) : Input data for X, regressor variable (locations of spots/cells in SVG detection)
         - Y (np.array) : Input data for Y, response variable (transcript counts in SVG detection)
-        - kernel_X (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student' or 'laplace'. Or string equal to 'gaussianZI', 'distanceZI', 'studentZI' or 'laplaceZI' for zero inflated version. 
-        - kernel_Y (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student' or 'laplace'. Or string equal to 'gaussianZI', 'distanceZI', 'studentZI' or 'laplaceZI' for zero inflated version. 
+        - kernel_X (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student', 'laplace', 'cosine' or 'linear'. Or string equal to 'gaussianZI', 'distanceZI', 'studentZI' or 'laplaceZI' for zero inflated version. 
+        - kernel_Y (str) : Kernel function for X, string equal to 'gaussian', 'distance', 'student', 'laplace', 'cosine' or 'linear'. Or string equal to 'gaussianZI', 'distanceZI', 'studentZI' or 'laplaceZI' for zero inflated version. 
         - quantiles_bandwidth_X (list) : List of quantile of NONZERO values of the distance matrix for X to use as bandwidth for kernel X
         - quantiles_bandwidth_Y (list) : List of quantile of NONZERO values of the distance matrix for Y to use as bandwidth for kernel Y
         - projection_X (str) : Projection method for X, either 'pcr' or 'pls'
@@ -59,7 +59,12 @@ def run_test(
     if len(Y.shape) == 1:
         Y = Y.reshape(-1,1)
 
+    # Check kernels don't limit truncation
+    if (kernel_X in ['linear', 'distance', 'cosine'])&(truncation_X > X.shape[1]):
+       raise ValueError('Warning: kernel_X is linear, distance or cosine so truncation_X must not exced dimension of X')
 
+    if (kernel_Y in ['linear', 'distance', 'cosine'])&(truncation_e > Y.shape[1]):
+       raise ValueError('Warning: kernel_Y is linear, distance or cosine so truncation_e must not exced dimension of Y')
 
     # Centre and scale
     if centre_scale:
