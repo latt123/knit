@@ -13,7 +13,7 @@ from knit.compute_statistic import compute_test_statistic_from_gram_matrices
 def run_gene_SVG_detection(read_positions, transcript_counts
         ):
     """
-    Compute a pvalue for independence of transcript counts and read positions. A low pvalue indicates dependence, the gene is spatially dependence. 
+    Compute a pvalue for independence of transcript counts and read positions. A low pvalue indicates dependence, the gene is spatially dependent. 
     Genes can be ranked by this pvalue to select the most spatially dependent genes.
 
     Args:
@@ -22,6 +22,8 @@ def run_gene_SVG_detection(read_positions, transcript_counts
 
     Returns:
         - pval (float) : Pvalue for independence
+
+
     """
 
     X = read_positions
