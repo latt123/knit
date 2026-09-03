@@ -9,6 +9,30 @@ from scipy.stats import chi2
 from knit.compute_statistic import compute_test_statistic_from_gram_matrices
 
 
+# Function to run SVG detection
+def run_gene_SVG_detection(read_positions, transcript_counts
+        ):
+    """
+    Compute a pvalue for independence of transcript counts and read positions. A low pvalue indicates dependence, the gene is spatially dependence. 
+    Genes can be ranked by this pvalue to select the most spatially dependent genes.
+
+    Args:
+        - read_positions (array) : Array of read positions
+        - transcript_counts (array) : Array of transcript counts
+
+    Returns:
+        - pval (float) : Pvalue for independence
+    """
+
+    X = read_positions
+    Y = transcript_counts
+    p, t = run_test(X, Y, quantiles_bandwidth_X=[0.1], quantiles_bandwidth_Y=[0.5]) 
+    # if error with test
+    if t > 10**10:
+        p = 1
+    return p
+
+
 # Main function to run test
 def run_test(
         X : np.array, Y : np.array, 
