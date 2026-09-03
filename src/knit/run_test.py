@@ -37,12 +37,12 @@ def run_gene_SVG_detection(read_positions, transcript_counts
 
 # Main function to run test
 def run_test(
-        X : np.array, Y : np.array, 
+        X , Y , 
         kernel_X : str = 'laplace', kernel_Y : str = 'gaussian', 
         quantiles_bandwidth_X : list | float = [0.01, 0.1, 0.5], quantiles_bandwidth_Y : list | float = [0.25, 0.5, 0.75], 
         projection_X : str = 'pls', output_projections : bool = False, 
         truncation_X : int  = 2, truncation_e : int = 4,
-        proportion_train : float = 0.3, index_train_set : None | list | np.array = None, centre_scale : bool = False
+        proportion_train : float = 0.3, index_train_set : None | list  = None, centre_scale : bool = False
         ):
     """
     Compute the test statistic for an independence test between a variable X and Y. 
