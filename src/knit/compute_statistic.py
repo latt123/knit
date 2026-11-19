@@ -100,16 +100,17 @@ def compute_A_tilde(
 
     # Compute size of train set
     n_train = K_X_train_train.shape[0]
+    centered_K_X_train_train = centre_rows_and_columns(K_X_train_train)
 
     # Compute A^V as Computed by projeciton X from eigenvectors of gram matrices as defined in algorithm
     if projection_X == 'pcr':
-        vals, vecs = eigs(1/n_train*centre_rows_and_columns(K_X_train_train), truncation_X, v0 = np.ones(n_train), which = 'LR')
+        vals, vecs = eigs(1/n_train*centered_K_X_train_train, truncation_X, v0 = np.ones(n_train), which = 'LR')
     
     if projection_X == 'pls':
-        vals, vecs = eigs((1/n_train**2)*centre_rows_and_columns(K_Y_train_train)@centre_rows_and_columns(K_X_train_train), truncation_X, v0 = np.ones(n_train), which = 'LR')
+        vals, vecs = eigs((1/n_train**2)*centre_rows_and_columns(K_Y_train_train)@centered_K_X_train_train, truncation_X, v0 = np.ones(n_train), which = 'LR')
     A_tilde = vecs.real
 
     # Normalise Columns A^V
-    A_tilde = A_tilde/np.sqrt(np.diag((A_tilde.T@centre_rows_and_columns(K_X_train_train)@A_tilde)).reshape(1, -1)) # Normalise so eigenfunctions are unit
+    A_tilde = A_tilde/np.sqrt(np.diag((A_tilde.T@centered_K_X_train_train@A_tilde)).reshape(1, -1)) # Normalise so eigenfunctions are unit
 
     return A_tilde
