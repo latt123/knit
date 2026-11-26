@@ -1,6 +1,6 @@
 # Kernel Normalised Independence Test (knit)
 
-The `{knit}` python package provides an implementation of the Kernel Normalised Independence Test Framework. 
+The `knit` python package provides an implementation of normHSIC, a Kernel Normalised Independence Test Framework. 
 
 <!-- See **paper** for more details about the method. -->
 
@@ -20,7 +20,7 @@ This package is developed by:
 
 Install from GitHub:
 ```console
-$ pip install git+https://gitbio.ens-lyon.fr/lattwood/knit
+$ pip install git+https://github.com/latt123/knit
 ```
 
 ## Usage
