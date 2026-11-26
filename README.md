@@ -15,6 +15,7 @@ This package is developed by:
 - Ghislain Durif
   ([link](https://gdurif.perso.math.cnrs.fr/)\|[ORCID](https://orcid.org/0000-0003-2567-1401))
 
+See licence ([Licence](COPYING))
 
 ## Installation 
 
